@@ -1,0 +1,8 @@
+.aws-state/
+.cache/
+.playwright-mcp/
+.speaker-venv/
+dist/
+speaker_cluster_limbu/
+scripts/__pycache__/
+*.pem
