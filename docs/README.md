@@ -1,3 +1,4 @@
 # Noise Remover Docs
 
-- [Limbu Piper training recipes](limbu-piper-training-recipes.md)
+Limbu-specific G2P and Piper training documentation moved to
+`Ampixa/limbu-speech-toolkit`.

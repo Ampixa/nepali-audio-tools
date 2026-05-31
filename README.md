@@ -27,26 +27,24 @@ change.
 Full BS-RoFormer remains a fallback/comparison model, but it is no longer the
 default winner.
 
-## Training Recipes And Samples
+## Limbu TTS
 
-The reproducible Limbu cleanup, speaker-subclustering, Piper+ training, and HF
-upload commands are documented in:
-
-```text
-docs/limbu-piper-training-recipes.md
-```
-
-Small generated review samples from the current best uploaded checkpoint are in:
+The Limbu G2P, dictionary tools, Piper+ training recipes, HF upload scripts, and
+generated TTS samples now live in:
 
 ```text
-samples/limbu_piper_sub00_03_best/
+https://github.com/Ampixa/limbu-speech-toolkit
 ```
 
-The full checkpoint and sample matrix lives on Hugging Face:
+The full Limbu checkpoint and sample matrix remain on Hugging Face:
 
 ```text
 ampixa/limbu-piper-lifwbt
 ```
+
+This repository stays focused on audio cleaning and exact-timed chunk
+extraction. Use the cleaned exact-timed SSD output here as input to the Limbu
+speech toolkit.
 
 ## Evaluation Pack
 
