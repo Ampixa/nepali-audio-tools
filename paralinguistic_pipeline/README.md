@@ -249,6 +249,22 @@ Supported event labels:
 
 The full JSON Schema is in `schemas/annotation.schema.json`.
 
+## Dashboard
+
+A small Streamlit app is included for visually checking the pipeline outputs:
+
+```bash
+streamlit run scripts/dashboard.py
+```
+
+It loads `data/annotations/final_annotations.jsonl` (or `data/interim/aligned_segments.jsonl`) and shows:
+
+- A waveform overview with speaker segments, word boundaries, and event spans
+- Filterable tables of segments, words, and events
+- Playable audio clips for each segment/event
+
+You can optionally point it at a different project root in the sidebar.
+
 ## Tests
 
 ```bash

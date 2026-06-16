@@ -22,5 +22,9 @@ pandas>=2.0.0
 # Schema validation
 jsonschema>=4.20.0
 
+# Dashboard
+streamlit>=1.28.0
+matplotlib>=3.7.0
+
 # Dev
 pytest>=7.4.0
