@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import whisperx
+from whisperx.diarize import DiarizationPipeline
 
 from utils import load_config, resolve_hf_token
 
@@ -24,6 +25,8 @@ def diarize_and_align(
     whisper_batch_size: int = 16,
     compute_type: str = "int8",
     diarize_model: str = "pyannote/speaker-diarization-3.1",
+    align_model: str | None = None,
+    language: str | None = None,
     hf_token: str | None = None,
     min_speakers: int | None = None,
     max_speakers: int | None = None,
@@ -41,18 +44,20 @@ def diarize_and_align(
         whisper_model,
         device,
         compute_type=compute_type,
+        language=language,
     )
-    result = model.transcribe(audio, batch_size=whisper_batch_size)
-    language = result.get("language", "unknown")
-    print(f"[01]   detected language: {language}")
+    result = model.transcribe(audio, batch_size=whisper_batch_size, language=language)
+    detected_language = result.get("language", language or "unknown")
+    print(f"[01]   language: {detected_language}")
 
     # 3. Force-align words
-    align_model, align_metadata = whisperx.load_align_model(
-        language_code=language, device=device
-    )
+    align_kwargs = {"language_code": detected_language, "device": device}
+    if align_model:
+        align_kwargs["model_name"] = align_model
+    align_model_obj, align_metadata = whisperx.load_align_model(**align_kwargs)
     result = whisperx.align(
         result["segments"],
-        align_model,
+        align_model_obj,
         align_metadata,
         audio,
         device,
@@ -60,7 +65,7 @@ def diarize_and_align(
     )
 
     # 4. Speaker diarization (pyannote under the hood)
-    diarize_model_obj = whisperx.DiarizationPipeline(
+    diarize_model_obj = DiarizationPipeline(
         model_name=diarize_model,
         device=device,
     )
@@ -117,6 +122,24 @@ def main():
     parser.add_argument("--config", type=Path, default="config/default.yaml")
     parser.add_argument("--device", default="cuda", help="cuda or cpu")
     parser.add_argument("--hf-token", default=None, help="HuggingFace access token")
+    parser.add_argument(
+        "--language", default=None, help="ISO language code (e.g. ne). If omitted, WhisperX detects."
+    )
+    parser.add_argument(
+        "--align-model",
+        default=None,
+        help="HuggingFace wav2vec2 alignment model name (overrides config)",
+    )
+    parser.add_argument(
+        "--whisper-model",
+        default=None,
+        help="WhisperX model size (e.g. small, medium, large-v3)",
+    )
+    parser.add_argument(
+        "--compute-type",
+        default=None,
+        help="WhisperX compute type (int8, float16, float32)",
+    )
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -140,10 +163,12 @@ def main():
     diarize_and_align(
         audio_path=args.audio,
         output_jsonl=output,
-        whisper_model=step_cfg["whisper_model"],
+        whisper_model=args.whisper_model or step_cfg["whisper_model"],
         whisper_batch_size=step_cfg["whisper_batch_size"],
-        compute_type=step_cfg["compute_type"],
+        compute_type=args.compute_type or step_cfg["compute_type"],
         diarize_model=step_cfg["pyannote_diarize_model"],
+        align_model=args.align_model or step_cfg.get("align_model"),
+        language=args.language or step_cfg.get("language"),
         hf_token=token,
         min_speakers=step_cfg.get("min_speakers"),
         max_speakers=step_cfg.get("max_speakers"),
