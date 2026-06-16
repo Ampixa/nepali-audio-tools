@@ -16,8 +16,9 @@ raw audio (.wav)
        ▼
 ┌─────────────────────────────────────┐
 │ 01_diarize_and_align.py             │
-│  • WhisperX ASR + word alignment    │
+│  • Nepali FastConformer ASR (NeMo)  │
 │  • pyannote speaker diarization     │
+│  • WhisperX fallback (optional)     │
 └─────────────────────────────────────┘
        │
        ▼
@@ -80,6 +81,11 @@ cd paralinguistic_pipeline
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+
+# Optional separate venv for the Nepali FastConformer NeMo ASR backend.
+# The main pipeline calls this automatically when `asr_backend: nemo`.
+python -m venv .venv_nemo
+.venv_nemo/bin/pip install 'nemo_toolkit[asr]'
 ```
 
 ## Hugging Face access token
@@ -94,9 +100,21 @@ pip install -r requirements.txt
 
 ### 1. Diarize + align
 
+Default backend uses **pyannote** diarization + the Nepali **FastConformer** ASR model
+(`voidash/nepali-fastconformer-hybrid-asr`) running in `.venv_nemo`:
+
 ```bash
 python scripts/01_diarize_and_align.py \
   --audio data/raw/nepali_podcast_001.wav \
+  --device cuda
+```
+
+To use the WhisperX fallback instead:
+
+```bash
+python scripts/01_diarize_and_align.py \
+  --audio data/raw/nepali_podcast_001.wav \
+  --asr-backend whisperx \
   --device cuda
 ```
 
@@ -205,10 +223,13 @@ pytest tests/
 - Laughter and physiological sounds (cough, breath) transfer well across languages.
 - Fillers, cut-offs, and backchannels are language-specific; a small local annotation set is essential for Nepali.
 - The pause detector uses an adaptive RMS threshold per segment. Tune `silence_percentile`, `min_pause_ms`, and `max_pause_ms` in `config/default.yaml` for your recording conditions.
-- This pipeline is intentionally simple and modular; each stage can be replaced (e.g., swap WhisperX for a Nepali-specific ASR).
+- The default ASR backend is now a Nepali-specific FastConformer model. WhisperX remains available as a fallback via `asr_backend: whisperx`.
+- The NeMo ASR helper (`scripts/asr_nemo.py`) runs inside a separate virtual environment (`.venv_nemo`) to avoid heavy dependency conflicts in the main pipeline venv.
 
 ## References
 
+- Nepali FastConformer ASR: https://huggingface.co/voidash/nepali-fastconformer-hybrid-asr
+- NVIDIA NeMo: https://github.com/NVIDIA/NeMo
 - WhisperX: https://github.com/m-bain/whisperX
 - pyannote.audio: https://github.com/pyannote/pyannote-audio
 - WavLM: `microsoft/wavlm-base-plus`

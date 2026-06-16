@@ -8,15 +8,17 @@ audio:
 diarize_align:
   audio_dir: data/raw
   output_jsonl: data/interim/aligned_segments.jsonl
-  whisper_model: large-v3          # whisperx model name
-  whisper_batch_size: 16
-  compute_type: int8               # int8, float16, or float32
-  pyannote_diarize_model: pyannote/speaker-diarization-3.1
-  # Nepali-specific forced-alignment model (wav2vec2/XLS-R)
-  align_model: gagan3012/wav2vec2-xlsr-nepali
+  asr_backend: nemo                # nemo (Nepali FastConformer) or whisperx
+  nemo_model: voidash/nepali-fastconformer-hybrid-asr
   language: ne
+  pyannote_diarize_model: pyannote/speaker-diarization-3.1
   min_speakers: null
   max_speakers: null
+  # WhisperX fallback settings (only used when asr_backend: whisperx)
+  whisper_model: large-v3
+  whisper_batch_size: 16
+  compute_type: int8
+  align_model: gagan3012/wav2vec2-xlsr-nepali
 
 # Stage 2: paralinguistic event detection
 extract_events:
