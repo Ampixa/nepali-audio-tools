@@ -26,5 +26,8 @@ jsonschema>=4.20.0
 streamlit>=1.28.0
 matplotlib>=3.7.0
 
+# Evaluation
+jiwer>=3.0.0
+
 # Dev
 pytest>=7.4.0
