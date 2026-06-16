@@ -13,13 +13,19 @@ Spoken meaning is not just words. We want to annotate **when** speakers produce 
 ```
 raw audio (.wav)
        │
-       ▼
-┌─────────────────────────────────────┐
-│ 01_diarize_and_align.py             │
-│  • Nepali FastConformer ASR (NeMo)  │
-│  • pyannote speaker diarization     │
-│  • WhisperX fallback (optional)     │
-└─────────────────────────────────────┘
+       ├───► ┌─────────────────────────────────────┐
+       │     │ 01_diarize_and_align.py             │
+       │     │  • Nepali FastConformer ASR (NeMo)  │
+       │     │  • pyannote speaker diarization     │
+       │     │  • WhisperX fallback (optional)     │
+       │     └─────────────────────────────────────┘
+       │
+       └───► ┌─────────────────────────────────────┐
+             │ 01b_force_align_transcript.py       │
+             │  • existing reference transcript    │
+             │  • wav2vec2 CTC forced alignment    │
+             │  • pyannote speaker diarization     │
+             └─────────────────────────────────────┘
        │
        ▼
 aligned_segments.jsonl
@@ -54,11 +60,13 @@ paralinguistic_pipeline/
 │   └── annotation.schema.json        # JSON Schema for final records
 ├── data/
 │   ├── raw/                          # Input audio
+│   ├── manifests/                    # Transcript manifests (JSONL/CSV/TSV)
 │   ├── interim/                      # Stage outputs
 │   └── annotations/
 │       └── example.jsonl             # Example final record
 ├── scripts/
-│   ├── 01_diarize_and_align.py
+│   ├── 01_diarize_and_align.py      # ASR transcription + diarization
+│   ├── 01b_force_align_transcript.py # Force-align existing transcripts
 │   ├── 02_extract_events.py
 │   ├── 03_merge_annotations.py
 │   └── utils.py
@@ -119,6 +127,35 @@ python scripts/01_diarize_and_align.py \
 ```
 
 Output: `data/interim/aligned_segments.jsonl`
+
+### 1b. Force-align an existing transcript
+
+If you already have accurate transcripts, skip ASR transcription and use
+CTC forced alignment to obtain word timestamps. The script can also run
+pyannote diarization and assign speakers to each word.
+
+Create a manifest (JSONL, CSV, or TSV) with at least `audio_path` and `text`:
+
+```jsonl
+{"audio_id": "nepali_podcast_001", "audio_path": "data/raw/nepali_podcast_001.wav", "text": "..."}
+{"audio_id": "nepali_podcast_002", "audio_path": "data/raw/nepali_podcast_002.wav", "text": "..."}
+```
+
+For pre-segmented clips, add `start`, `end`, and optionally `speaker`:
+
+```jsonl
+{"audio_path": "data/raw/nepali_podcast_001.wav", "text": "...", "start": 12.34, "end": 18.21, "speaker": "SPEAKER_00"}
+```
+
+Run:
+
+```bash
+python scripts/01b_force_align_transcript.py \
+  --manifest data/manifests/transcripts.jsonl \
+  --device cuda
+```
+
+Output: `data/interim/aligned_segments.jsonl` (same schema as stage 1)
 
 ### 2. Extract events
 
@@ -225,10 +262,13 @@ pytest tests/
 - The pause detector uses an adaptive RMS threshold per segment. Tune `silence_percentile`, `min_pause_ms`, and `max_pause_ms` in `config/default.yaml` for your recording conditions.
 - The default ASR backend is now a Nepali-specific FastConformer model. WhisperX remains available as a fallback via `asr_backend: whisperx`.
 - The NeMo ASR helper (`scripts/asr_nemo.py`) runs inside a separate virtual environment (`.venv_nemo`) to avoid heavy dependency conflicts in the main pipeline venv.
+- `scripts/01b_force_align_transcript.py` is the entry point when you already have clean transcripts. It uses CTC forced alignment, not ASR transcription, so the output timestamps respect your reference text.
+- Forced alignment quality depends on transcript/audio match. Long mismatches (missing sentences, wrong audio) will produce garbage boundaries.
 
 ## References
 
 - Nepali FastConformer ASR: https://huggingface.co/voidash/nepali-fastconformer-hybrid-asr
+- Nepali wav2vec2 forced-alignment model: `gagan3012/wav2vec2-xlsr-nepali`
 - NVIDIA NeMo: https://github.com/NVIDIA/NeMo
 - WhisperX: https://github.com/m-bain/whisperX
 - pyannote.audio: https://github.com/pyannote/pyannote-audio

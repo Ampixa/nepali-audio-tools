@@ -21,6 +21,18 @@ diarize_align:
   compute_type: int8
   align_model: gagan3012/wav2vec2-xlsr-nepali
 
+# Stage 1b: force-align existing transcripts (alternative to stage 1)
+force_align:
+  manifest: data/manifests/transcripts.jsonl
+  output_jsonl: data/interim/aligned_segments.jsonl
+  align_model: gagan3012/wav2vec2-xlsr-nepali
+  language: ne
+  # Set to null to skip diarization (use only if your manifest already has
+  # per-segment speaker labels or you want a single UNKNOWN speaker).
+  diarize_model: pyannote/speaker-diarization-3.1
+  min_speakers: null
+  max_speakers: null
+
 # Stage 2: paralinguistic event detection
 extract_events:
   aligned_segments: data/interim/aligned_segments.jsonl
