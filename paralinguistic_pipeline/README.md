@@ -159,13 +159,19 @@ Output: `data/interim/aligned_segments.jsonl` (same schema as stage 1)
 
 ### 2. Extract events
 
-Before you have a fine-tuned classifier, run only pause detection:
+Stage 2 combines three event sources:
+
+1. **Rule-based pause detection** (always available)
+2. **AudioSet AST detector** — zero-shot detection of laughter, breathing, gasp, sigh, cough, sneeze, sniff, throat clearing
+3. **Fine-tuned SSL classifier** (optional, for Nepali-specific fillers/backchannels)
+
+Run with the zero-shot detectors enabled in `config/default.yaml`:
 
 ```bash
 python scripts/02_extract_events.py --device cuda
 ```
 
-With a fine-tuned classifier:
+With a fine-tuned classifier as well:
 
 ```bash
 python scripts/02_extract_events.py \
@@ -182,6 +188,27 @@ python scripts/03_merge_annotations.py
 ```
 
 Output: `data/annotations/final_annotations.jsonl`
+
+### Batch runner
+
+To process many files at once, drop them in `data/raw/` and run:
+
+```bash
+python scripts/run_pipeline.py --device cuda
+```
+
+Other examples:
+
+```bash
+# Run only stages 2 and 3 on existing aligned segments
+python scripts/run_pipeline.py --stages 2 3 --device cuda
+
+# Use force-alignment stage (1b) instead of ASR stage (1)
+python scripts/run_pipeline.py --stages 1b 2 3 --manifest data/manifests/all.jsonl --device cuda
+
+# Process a different directory / pattern
+python scripts/run_pipeline.py --audio-dir /path/to/audio --audio-pattern '*.wav' --device cuda
+```
 
 ## Fine-tuning an event classifier
 
@@ -285,6 +312,7 @@ pytest tests/
 
 - Nepali FastConformer ASR: https://huggingface.co/voidash/nepali-fastconformer-hybrid-asr
 - Nepali wav2vec2 forced-alignment model: `gagan3012/wav2vec2-xlsr-nepali`
+- AudioSet AST event detector: `MIT/ast-finetuned-audioset-10-10-0.4593`
 - NVIDIA NeMo: https://github.com/NVIDIA/NeMo
 - WhisperX: https://github.com/m-bain/whisperX
 - pyannote.audio: https://github.com/pyannote/pyannote-audio

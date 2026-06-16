@@ -39,6 +39,26 @@ extract_events:
   output_jsonl: data/interim/events.jsonl
   # Optional fine-tuned SSL classifier. Leave null to run rule-based pause detection only.
   classifier_model_path: null
+  # AudioSet-based non-verbal vocalization detection (zero-shot)
+  audioset_detection:
+    enabled: true
+    model: MIT/ast-finetuned-audioset-10-10-0.4593
+    threshold: 0.3
+    min_duration: 0.2
+    window_duration: 2.0
+    hop_duration: 1.0
+    label_map:
+      Laughter: Laughter
+      Baby laughter: Laughter
+      Belly laugh: Laughter
+      Sigh: Sigh
+      Breathing: Breath
+      Gasp: Gasp
+      Cough: CoughSneezeSniff
+      Sneeze: CoughSneezeSniff
+      Sniff: CoughSneezeSniff
+      Throat clearing: ThroatClear
+
   # Pause detection (rule-based)
   pause_detection:
     enabled: true

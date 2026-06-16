@@ -152,6 +152,7 @@ def extract_events(
     output_jsonl: Path,
     classifier_path: str | None = None,
     pause_cfg: dict | None = None,
+    audioset_cfg: dict | None = None,
     sr: int = 16000,
     device: str = "cuda",
 ) -> list[dict]:
@@ -167,6 +168,15 @@ def extract_events(
         classifier.eval()
 
     pause_cfg = pause_cfg or {"enabled": False}
+    audioset_cfg = audioset_cfg or {"enabled": False}
+
+    audioset_detector = None
+    if audioset_cfg.get("enabled", False):
+        from scripts.event_detectors.audioset import AudioSetEventDetector
+
+        model_name = audioset_cfg.get("model", "MIT/ast-finetuned-audioset-10-10-0.4593")
+        print(f"[02] Loading AudioSet event detector ({model_name}) ...")
+        audioset_detector = AudioSetEventDetector(model_name, device, sr=sr)
 
     records = []
     with aligned_jsonl.open("r", encoding="utf-8") as f:
@@ -198,6 +208,30 @@ def extract_events(
                         "confidence": round(prob, 4),
                     }
                 )
+
+        # AudioSet-based non-verbal event detection
+        if audioset_detector is not None:
+            label_map = audioset_cfg.get("label_map")
+            detected = audioset_detector.detect(
+                audio,
+                t0=seg_start,
+                label_map=label_map,
+                threshold=audioset_cfg.get("threshold", 0.3),
+                min_duration=audioset_cfg.get("min_duration", 0.2),
+                window_duration=audioset_cfg.get("window_duration", 2.0),
+                hop_duration=audioset_cfg.get("hop_duration", 1.0),
+            )
+            for ev in detected:
+                event_counter += 1
+                ev.update(
+                    {
+                        "audio_id": seg["audio_id"],
+                        "segment_id": seg.get("segment_id"),
+                        "speaker": seg["speaker"],
+                        "event_id": f"evt_{event_counter:05d}",
+                    }
+                )
+                all_events.append(ev)
 
         # Rule-based pauses
         if pause_cfg.get("enabled", False):
@@ -271,6 +305,7 @@ def main():
         output_jsonl=output,
         classifier_path=classifier,
         pause_cfg=step_cfg.get("pause_detection"),
+        audioset_cfg=step_cfg.get("audioset_detection"),
         sr=cfg["audio"]["sample_rate"],
         device=args.device,
     )
