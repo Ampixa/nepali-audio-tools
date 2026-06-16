@@ -1,0 +1,53 @@
+# Default pipeline configuration for Nepali paralinguistic event annotation.
+# Paths are relative to the repo root unless absolute.
+
+audio:
+  sample_rate: 16000
+
+# Stage 1: diarization + ASR alignment
+diarize_align:
+  audio_dir: data/raw
+  output_jsonl: data/interim/aligned_segments.jsonl
+  whisper_model: large-v3          # whisperx model name
+  whisper_batch_size: 16
+  compute_type: int8               # int8, float16, or float32
+  pyannote_diarize_model: pyannote/speaker-diarization-3.1
+  min_speakers: null
+  max_speakers: null
+
+# Stage 2: paralinguistic event detection
+extract_events:
+  aligned_segments: data/interim/aligned_segments.jsonl
+  output_jsonl: data/interim/events.jsonl
+  # Optional fine-tuned SSL classifier. Leave null to run rule-based pause detection only.
+  classifier_model_path: null
+  # Pause detection (rule-based)
+  pause_detection:
+    enabled: true
+    frame_length_ms: 30
+    hop_length_ms: 10
+    rms_smooth_window: 5
+    silence_percentile: 10          # adaptive threshold based on this percentile of RMS
+    min_pause_ms: 250
+    max_pause_ms: 3000
+
+# Stage 3: merge transcript + events into final annotations
+merge_annotations:
+  aligned_segments: data/interim/aligned_segments.jsonl
+  events: data/interim/events.jsonl
+  output_jsonl: data/annotations/final_annotations.jsonl
+
+# Annotation schema
+event_labels:
+  - Laughter
+  - Filler
+  - Sigh
+  - Gasp
+  - ThroatClear
+  - CoughSneezeSniff
+  - Breath
+  - Pause
+  - CutOff
+  - Restart
+  - Backchannel
+  - OtherNVV

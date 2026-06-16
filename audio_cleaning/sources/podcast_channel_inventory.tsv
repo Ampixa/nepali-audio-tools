@@ -1,0 +1,9 @@
+name	channel_id	url	type	priority	sampled_uploads	known_duration_uploads	gross_hours_first_200	long_uploads_ge30m	notes
+Sushant Pradhan	UCa6Sl0jhPyEgkWVU43pVDgg	https://www.youtube.com/channel/UCa6Sl0jhPyEgkWVU43pVDgg	podcast/interviews	high	200	200	105.19	38	found via yt-dlp search; already related to Sushant reviewed data
+The Doers	UCZbKwSM00cPCNCdJ-ClfqFQ	https://www.youtube.com/channel/UCZbKwSM00cPCNCdJ-ClfqFQ	business podcast/interviews	high	200	200	306.59	190	public description says long-running business podcast
+Sanjay Silwal Gupta	UCL7pUfWNL7NvR2yxwgfw1-w	https://www.youtube.com/channel/UCL7pUfWNL7NvR2yxwgfw1-w	podcast/interviews	high	200	200	55.07	16	public podcast recommendation lists
+Paradygm Podcasts	UC9F7ZWBAvaWV0_eW8JNIFLw	https://www.youtube.com/channel/UC9F7ZWBAvaWV0_eW8JNIFLw	podcast/roundtable	high	78	78	155.41	78	public podcast recommendation lists
+Break Station	UCKP3fQsa4vt9AMgxS-SgmEg	https://www.youtube.com/channel/UCKP3fQsa4vt9AMgxS-SgmEg	podcast/entertainment	high	200	200	50.4	28	public podcast recommendation lists
+The Banal Podcast	UCT9bmBr79pP2lHSe8siIvtw	https://www.youtube.com/channel/UCT9bmBr79pP2lHSe8siIvtw	podcast/education-careers	high	34	34	50.09	31	YouTube channel explicitly says Nepali Podcast
+Herne Katha	UCZuKpNyipL9W-OkKwCMwVNQ	https://www.youtube.com/channel/UCZuKpNyipL9W-OkKwCMwVNQ	documentary/storytelling	medium	200	199	115.7	129	strong Nepali speech but documentary music/noise risk
+Kantipur TV HD	UC3yDoaqQzOd1bNP74ZrGPTA	https://www.youtube.com/channel/UC3yDoaqQzOd1bNP74ZrGPTA	news/talk shows	medium	200	200	28.23	8	already mined; use talk/interview playlists over news

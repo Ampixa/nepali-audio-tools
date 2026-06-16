@@ -1,3 +1,4 @@
+# Existing audio-cleaning ignores
 .aws-state/
 .cache/
 .playwright-mcp/
@@ -6,3 +7,38 @@ dist/
 speaker_cluster_limbu/
 scripts/__pycache__/
 *.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# macOS / OS
+.DS_Store
+*.log
+
+# Generated data artifacts (keep source code only in this repo)
+audio_cleaning/audio/
+audio_cleaning/raw/
+audio_cleaning/data/
+audio_cleaning/catalog/
+audio_cleaning/manifests/
+audio_cleaning/reports/
+audio_cleaning/test_load/
+audio_cleaning/.venv_cs/
+
+# Paralinguistic pipeline runtime data / models
+paralinguistic_pipeline/models/
+paralinguistic_pipeline/data/raw/*
+!paralinguistic_pipeline/data/raw/.gitkeep
+paralinguistic_pipeline/data/interim/*
+!paralinguistic_pipeline/data/interim/.gitkeep
+paralinguistic_pipeline/data/annotations/*
+!paralinguistic_pipeline/data/annotations/.gitkeep
+!paralinguistic_pipeline/data/annotations/example.jsonl

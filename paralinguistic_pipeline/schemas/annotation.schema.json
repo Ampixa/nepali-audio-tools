@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/paralinguistic_pipeline/annotation.schema.json",
+  "title": "Paralinguistic Annotation Record",
+  "description": "Final merged annotation for a single speech segment, including words and detected paralinguistic events.",
+  "type": "object",
+  "required": [
+    "audio_id",
+    "audio_path",
+    "speaker",
+    "start",
+    "end",
+    "text",
+    "language",
+    "words",
+    "events",
+    "event_types"
+  ],
+  "properties": {
+    "audio_id": {
+      "type": "string",
+      "description": "Unique identifier for the source audio file (usually the file stem)."
+    },
+    "audio_path": {
+      "type": "string",
+      "description": "Absolute path to the source audio file."
+    },
+    "speaker": {
+      "type": "string",
+      "description": "Speaker label produced by the diarization pipeline."
+    },
+    "start": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Segment start time in seconds."
+    },
+    "end": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Segment end time in seconds."
+    },
+    "text": {
+      "type": "string",
+      "description": "Transcribed text for the segment."
+    },
+    "language": {
+      "type": "string",
+      "description": "ISO language code detected by Whisper."
+    },
+    "words": {
+      "type": "array",
+      "description": "Word-level alignments with optional per-word speaker labels.",
+      "items": {
+        "type": "object",
+        "required": ["start", "end", "word", "speaker"],
+        "properties": {
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "minimum": 0 },
+          "word": { "type": "string" },
+          "speaker": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "Paralinguistic events that overlap this segment.",
+      "items": { "$ref": "#/definitions/event" }
+    },
+    "event_types": {
+      "type": "array",
+      "description": "Set of event types present in this segment.",
+      "items": { "$ref": "#/definitions/eventType" },
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "Laughter",
+        "Filler",
+        "Sigh",
+        "Gasp",
+        "ThroatClear",
+        "CoughSneezeSniff",
+        "Breath",
+        "Pause",
+        "CutOff",
+        "Restart",
+        "Backchannel",
+        "OtherNVV"
+      ],
+      "description": "Controlled vocabulary of paralinguistic event labels."
+    },
+    "event": {
+      "type": "object",
+      "required": ["audio_id", "event_id", "speaker", "type", "start", "end"],
+      "properties": {
+        "audio_id": { "type": "string" },
+        "segment_id": { "type": ["string", "null"] },
+        "speaker": { "type": "string" },
+        "event_id": { "type": "string" },
+        "type": { "$ref": "#/definitions/eventType" },
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 },
+        "confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Classifier confidence/probability, or null for rule-based detections."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

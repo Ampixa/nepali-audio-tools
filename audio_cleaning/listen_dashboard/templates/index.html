@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ne">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nepali TTS Listening Review</title>
+  <link rel="stylesheet" href="/static/style.css?v=4">
+</head>
+<body>
+  <header>
+    <h1>🎧 Nepali TTS-Ready Human Listening Review</h1>
+    <p>Label random samples as <strong>Keep</strong>, <strong>Reject</strong>, or <strong>Unsure</strong>.</p>
+    <div id="stats" class="stats"></div>
+  </header>
+
+  <section class="controls">
+    <label>Mode
+      <select id="modeFilter">
+        <option value="random">Random dataset samples</option>
+        <option value="listening_pack">640 TTS silver listening pack</option>
+      </select>
+    </label>
+    <label id="sourceControl">Source
+      <select id="sourceFilter"><option value="">any</option></select>
+    </label>
+    <label id="laneControl">Lane
+      <select id="laneFilter"><option value="">any</option></select>
+    </label>
+    <label id="listeningLaneControl" style="display:none">Pack lane
+      <select id="listeningLaneFilter"><option value="">all 640</option></select>
+    </label>
+    <label id="minSnrControl">Min SNR
+      <input id="minSnr" type="number" step="0.1" placeholder="dB">
+    </label>
+    <label id="maxSnrControl">Max SNR
+      <input id="maxSnr" type="number" step="0.1" placeholder="dB">
+    </label>
+    <label id="batchSizeControl">Batch size
+      <input id="batchSize" type="number" value="10" min="1" max="50">
+    </label>
+    <label id="stratifyControl">Stratify
+      <select id="stratify">
+        <option value="source">by source</option>
+        <option value="lane">by lane</option>
+        <option value="none">random</option>
+      </select>
+    </label>
+    <button id="loadBtn">Load</button>
+    <button id="noisyBtn" class="secondary">Hear noisy / low-SNR</button>
+    <button id="exportBtn">Export labels</button>
+  </section>
+
+  <div id="progress" class="progress" style="display:none"></div>
+
+  <main id="samples"></main>
+
+  <footer>
+    <p>Shortcuts: <kbd>1</kbd> Keep & next · <kbd>2</kbd> Reject & next · <kbd>3</kbd> Unsure & next · <kbd>Space</kbd> play/pause · <kbd>←</kbd>/<kbd>→</kbd> prev/next</p>
+  </footer>
+
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>
