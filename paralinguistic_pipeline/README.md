@@ -159,13 +159,18 @@ Output: `data/interim/aligned_segments.jsonl` (same schema as stage 1)
 
 ### 2. Extract events
 
-Stage 2 combines three event sources:
+Stage 2 combines four event sources:
 
 1. **Rule-based pause detection** (always available)
 2. **AudioSet AST detector** — zero-shot detection of laughter, breathing, gasp, sigh, cough, sneeze, sniff, throat clearing
-3. **Fine-tuned SSL classifier** (optional, for Nepali-specific fillers/backchannels)
+3. **Text-based paralinguistic detector** — overlap, backchannel, filler, and repetition detection from transcripts
+4. **Fine-tuned SSL classifier** (optional, for Nepali-specific fillers/backchannels)
 
-Run with the zero-shot detectors enabled in `config/default.yaml`:
+The text-based detector is especially useful for force-aligned transcripts: it can flag
+short acknowledgement tokens (`हुन्छ`, `uh-huh`, `hmm`), filled pauses (`uh`, `um`, `अ`),
+overlapping speech, and immediate word repetitions without any audio model.
+
+Run with the zero-shot / rule-based detectors enabled in `config/default.yaml`:
 
 ```bash
 python scripts/02_extract_events.py --device cuda

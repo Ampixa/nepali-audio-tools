@@ -90,6 +90,8 @@
         "CutOff",
         "Restart",
         "Backchannel",
+        "Overlap",
+        "Repetition",
         "OtherNVV"
       ],
       "description": "Controlled vocabulary of paralinguistic event labels."
@@ -112,7 +114,7 @@
           "description": "Classifier confidence/probability, or null for rule-based detections."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     }
   }
 }

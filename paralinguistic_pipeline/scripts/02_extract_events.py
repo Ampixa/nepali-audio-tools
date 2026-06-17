@@ -153,6 +153,7 @@ def extract_events(
     classifier_path: str | None = None,
     pause_cfg: dict | None = None,
     audioset_cfg: dict | None = None,
+    paralinguistic_cfg: dict | None = None,
     sr: int = 16000,
     device: str = "cuda",
 ) -> list[dict]:
@@ -169,6 +170,7 @@ def extract_events(
 
     pause_cfg = pause_cfg or {"enabled": False}
     audioset_cfg = audioset_cfg or {"enabled": False}
+    paralinguistic_cfg = paralinguistic_cfg or {"enabled": False}
 
     audioset_detector = None
     if audioset_cfg.get("enabled", False):
@@ -178,7 +180,6 @@ def extract_events(
         print(f"[02] Loading AudioSet event detector ({model_name}) ...")
         audioset_detector = AudioSetEventDetector(model_name, device, sr=sr)
 
-    records = []
     with aligned_jsonl.open("r", encoding="utf-8") as f:
         segments = [json.loads(line) for line in f if line.strip()]
 
@@ -258,6 +259,31 @@ def extract_events(
                 )
                 all_events.append(p)
 
+    # Text-based paralinguistic events (overlap, backchannel, filler, repetition)
+    if paralinguistic_cfg.get("enabled", False):
+        from scripts.event_detectors.paralinguistic import extract_paralinguistic_events
+
+        print("[02] Extracting text-based paralinguistic events ...")
+        pl_events = extract_paralinguistic_events(
+            segments,
+            overlap=paralinguistic_cfg.get("overlap", True),
+            backchannel=paralinguistic_cfg.get("backchannel", True),
+            filler=paralinguistic_cfg.get("filler", True),
+            repetition=paralinguistic_cfg.get("repetition", True),
+            backchannel_lexicon=set(paralinguistic_cfg.get("backchannel_lexicon", [])) or None,
+            filler_lexicon=set(paralinguistic_cfg.get("filler_lexicon", [])) or None,
+        )
+        for ev in pl_events:
+            event_counter += 1
+            ev.update(
+                {
+                    "audio_id": _audio_id_for_event(ev, segments),
+                    "segment_id": None,
+                    "event_id": f"evt_{event_counter:05d}",
+                }
+            )
+            all_events.append(ev)
+
     output_jsonl.parent.mkdir(parents=True, exist_ok=True)
     with output_jsonl.open("w", encoding="utf-8") as f:
         for ev in all_events:
@@ -265,6 +291,19 @@ def extract_events(
 
     print(f"[02] Wrote {len(all_events)} events to {output_jsonl}")
     return all_events
+
+
+def _audio_id_for_event(ev: dict, segments: list[dict]) -> str:
+    """Map an event timestamp back to the most overlapping audio_id."""
+    mid = (ev["start"] + ev["end"]) / 2.0
+    best_id = "unknown"
+    best_overlap = 0.0
+    for seg in segments:
+        overlap = min(ev["end"], seg["end"]) - max(ev["start"], seg["start"])
+        if overlap > best_overlap:
+            best_overlap = overlap
+            best_id = seg.get("audio_id", best_id)
+    return best_id
 
 
 def main():
@@ -306,6 +345,7 @@ def main():
         classifier_path=classifier,
         pause_cfg=step_cfg.get("pause_detection"),
         audioset_cfg=step_cfg.get("audioset_detection"),
+        paralinguistic_cfg=step_cfg.get("paralinguistic_detection"),
         sr=cfg["audio"]["sample_rate"],
         device=args.device,
     )

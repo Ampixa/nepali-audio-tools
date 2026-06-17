@@ -56,6 +56,50 @@ extract_events:
       Sniff: CoughSneezeSniff
       Throat clearing: ThroatClear
 
+  # Text-based paralinguistic event detection
+  paralinguistic_detection:
+    enabled: true
+    overlap: true
+    backchannel: true
+    filler: true
+    repetition: true
+    backchannel_lexicon:
+      - huh
+      - uh-huh
+      - uhuh
+      - hmm
+      - umm
+      - um
+      - ah
+      - oh
+      - aha
+      - oho
+      - हुन्छ
+      - आहा
+      - ओहो
+      - अह
+      - ठीक
+      - ठिक
+      - ठीकै
+      - ok
+      - okay
+    filler_lexicon:
+      - uh
+      - um
+      - ah
+      - eh
+      - hmm
+      - umm
+      - अ
+      - अह
+      - ए
+      - एह
+      - उ
+      - उह
+      - हँ
+      - हम्म
+      - हम्
+
   # Pause detection (rule-based)
   pause_detection:
     enabled: true
@@ -85,4 +129,6 @@ event_labels:
   - CutOff
   - Restart
   - Backchannel
+  - Overlap
+  - Repetition
   - OtherNVV
