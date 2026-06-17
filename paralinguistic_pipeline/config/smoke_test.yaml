@@ -48,6 +48,9 @@ extract_events:
       Laughter: Laughter
       Baby laughter: Laughter
       Belly laugh: Laughter
+      Snicker: Laughter
+      Chuckle, chortle: Laughter
+      Giggle: Laughter
       Sigh: Sigh
       Breathing: Breath
       Gasp: Gasp
