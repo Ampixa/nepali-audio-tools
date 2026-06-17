@@ -227,8 +227,23 @@ There is **no public Nepali NVV dataset** yet, so the first step is local annota
 ```bash
 python training/train_nvv_classifier.py \
   --config training/configs/wavlm_base.yaml \
-  --annotations data/annotations/train.jsonl
+  --annotations data/annotations/train.jsonl \
+  --device cuda
 ```
+
+For CPU smoke-testing there is a small frozen-encoder config:
+
+```bash
+python training/train_nvv_classifier.py \
+  --config training/configs/wavlm_cpu.yaml \
+  --annotations data/annotations/final_annotations.jsonl \
+  --device cpu
+```
+
+This trains only the classifier head on top of a frozen WavLM encoder and saves
+the model to `models/wavlm_cpu_nvv/`. It is useful for verifying the training
+loop, but real performance requires manually labeled data covering all event
+classes.
 
 Suggested starting encoders:
 

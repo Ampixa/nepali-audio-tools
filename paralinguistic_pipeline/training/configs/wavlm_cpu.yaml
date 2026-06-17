@@ -1,0 +1,31 @@
+# CPU-friendly training config for the WavLM paralinguistic event classifier.
+# This is intended for smoke-testing the training loop on small datasets.
+model:
+  encoder_name: microsoft/wavlm-base-plus
+  multi_label: true
+  freeze_encoder: true          # keep encoder frozen to avoid huge CPU compute
+  hidden_dropout: 0.1
+  classifier_hidden_dim: 128
+
+data:
+  sample_rate: 16000
+  # For a real model, list all paralinguistic event types.
+  # Using only Pause here because the current annotations only contain Pause events.
+  label_list:
+    - Pause
+  max_segment_length_s: 10.0
+  train_test_split:
+    test_size: 0.2
+    random_state: 42
+
+training:
+  output_dir: models/wavlm_cpu_nvv
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
+  learning_rate: 5.0e-4
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  logging_steps: 1
+  seed: 42
+  report_to: []

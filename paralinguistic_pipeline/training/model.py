@@ -23,7 +23,7 @@ class SSLClassifierConfig(PretrainedConfig):
     def __init__(
         self,
         encoder_name: str = "microsoft/wavlm-base",
-        num_labels: int = 12,
+        num_labels: int | None = None,
         label_list: list[str] | None = None,
         multi_label: bool = True,
         hidden_dropout: float = 0.1,
@@ -33,8 +33,10 @@ class SSLClassifierConfig(PretrainedConfig):
     ):
         super().__init__(**kwargs)
         self.encoder_name = encoder_name
-        self.num_labels = num_labels
-        self.label_list = label_list or [f"label_{i}" for i in range(num_labels)]
+        self.label_list = label_list or (
+            [f"label_{i}" for i in range(num_labels)] if num_labels else []
+        )
+        self.num_labels = num_labels if num_labels is not None else len(self.label_list)
         self.multi_label = multi_label
         self.hidden_dropout = hidden_dropout
         self.classifier_hidden_dim = classifier_hidden_dim
@@ -97,13 +99,11 @@ class SSLClassifier(nn.Module):
             attention_mask=attention_mask,
             return_dict=True,
         )
-        # Mean-pool over time dimension using attention mask
-        hidden_states = outputs.last_hidden_state  # (B, T, H)
-        if attention_mask is not None:
-            mask = attention_mask.unsqueeze(-1).float()
-            pooled = (hidden_states * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
-        else:
-            pooled = hidden_states.mean(dim=1)
+        # Mean-pool over the encoder time dimension.
+        # The SSL encoder downsamples the raw waveform, so its time dimension is
+        # much shorter than the feature-extractor attention_mask. We therefore
+        # pool directly over hidden_states instead of applying the input mask.
+        pooled = outputs.last_hidden_state.mean(dim=1)
 
         pooled = self.dropout(pooled)
         logits = self.classifier(pooled)
