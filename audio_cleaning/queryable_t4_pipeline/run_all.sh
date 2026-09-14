@@ -7,13 +7,16 @@
 #   PUBLISH=1 ./run_all.sh               # upload canonical shards + metadata to the HF repos in qpipe/common.py
 #
 # Env: WORK (default ./work), DATASETS (default plus2000,run3), PUBLISH (0/1), SMOKE (0/1),
-#      NUM_GPUS (default: detected), BATCH (enrich batch size, default 32), HF_TOKEN.
+#      NUM_GPUS (default: detected), BATCH (enrich batch size, default 32), HF_TOKEN,
+#      DL_WORKERS (parallel download streams, default 4; lower on a flaky link), HF_TRANSFER (0/1).
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:$PATH"
 # shellcheck disable=SC1091
 source .venv/bin/activate
-export HF_HUB_ENABLE_HF_TRANSFER=1
+# hf_transfer is faster but gives up on the first network hiccup; opt in with HF_TRANSFER=1 on a solid link.
+export HF_HUB_ENABLE_HF_TRANSFER="${HF_TRANSFER:-0}"
+DL_WORKERS="${DL_WORKERS:-4}"
 export TOKENIZERS_PARALLELISM=false
 
 WORK="${WORK:-$PWD/work}"
@@ -29,11 +32,11 @@ echo "== work=$WORK datasets=$DATASETS gpus=$NUM_GPUS publish=$PUBLISH smoke=$SM
 df -h "$WORK" | tail -1
 
 if [ "$SMOKE" = "1" ]; then
-  $QP download --shard-glob 'data/shard-00000.parquet'
+  $QP download --max-workers "$DL_WORKERS" --shard-glob 'data/shard-00000.parquet'
   # run3 shards 00007+ are Opus; pull one to exercise the Opus decode path too
-  case ",$DATASETS," in *,run3,*) $QP --datasets run3 download --shard-glob 'data/shard-00020.parquet' ;; esac
+  case ",$DATASETS," in *,run3,*) $QP --datasets run3 download --max-workers "$DL_WORKERS" --shard-glob 'data/shard-00020.parquet' ;; esac
 else
-  $QP download
+  $QP download --max-workers "$DL_WORKERS"
 fi
 
 $QP audit

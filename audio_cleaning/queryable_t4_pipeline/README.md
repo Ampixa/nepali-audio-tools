@@ -37,6 +37,10 @@ WORK=/data/qpipe_work PUBLISH=0 ./run_all.sh    # full run, no upload
 WORK=/data/qpipe_work PUBLISH=1 ./run_all.sh    # full run + upload to the *-queryable-v1 repos
 ```
 
+**Flaky internet:** the download stage resumes partial files and retries up to 30 times, 30 s
+apart. If it still fails, lower the parallel streams: `DL_WORKERS=1 ./run_all.sh`. Re-running
+`run_all.sh` is always safe: finished shards are skipped.
+
 `run_all.sh` runs the stages below in order. Each stage is resumable; a shard that finished
 is skipped on re-run, a shard that was interrupted is redone. Logs: `$WORK/logs/`.
 You can also run stages by hand: `python -m qpipe.cli --work $WORK <stage> --help`.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -26,6 +27,30 @@ def _pinned_revision(api: HfApi, repo: str, pin_file: Path, refresh: bool) -> st
     pin_file.write_text(info.sha + "\n")
     LOG.info("%s: pinned revision %s (%s)", repo, info.sha[:12], info.last_modified)
     return info.sha
+
+
+MAX_DOWNLOAD_ATTEMPTS = 30
+RETRY_SLEEP_SEC = 30
+
+
+def _snapshot_with_retries(repo: str, rev: str, dest: Path, patterns: list[str], max_workers: int,
+                           token: str) -> None:
+    """snapshot_download that survives flaky links: each attempt resumes the partial files that
+    huggingface_hub left behind (*.incomplete), so a dropped connection costs seconds, not GBs."""
+    for attempt in range(1, MAX_DOWNLOAD_ATTEMPTS + 1):
+        try:
+            snapshot_download(repo_id=repo, repo_type="dataset", revision=rev, local_dir=str(dest),
+                              allow_patterns=patterns, max_workers=max_workers, token=token)
+            return
+        except Exception as exc:  # network errors surface as several requests/hf_hub types
+            msg = f"{type(exc).__name__}: {str(exc)[:300]}"
+            if "401" in msg or "403" in msg or "404" in msg or "RepositoryNotFound" in msg:
+                raise  # auth/naming problems will not fix themselves by retrying
+            if attempt == MAX_DOWNLOAD_ATTEMPTS:
+                raise RuntimeError(f"{repo}: download failed after {attempt} attempts: {msg}") from exc
+            LOG.warning("%s: download attempt %d/%d failed (%s); resuming in %ds", repo, attempt,
+                        MAX_DOWNLOAD_ATTEMPTS, msg, RETRY_SLEEP_SEC)
+            time.sleep(RETRY_SLEEP_SEC)
 
 
 def _verify_parquets(root: Path, expected: dict[str, int]) -> list[dict]:
@@ -54,9 +79,7 @@ def download_dataset(layout: Layout, key: str, shard_glob: str | None, refresh: 
     patterns += ["*.json", "README.md"]
     LOG.info("%s: snapshot_download %s@%s patterns=%s -> %s", key, spec["repo"], rev[:12],
              patterns, dest)
-    snapshot_download(repo_id=spec["repo"], repo_type="dataset", revision=rev,
-                      local_dir=str(dest), allow_patterns=patterns, max_workers=max_workers,
-                      token=token)
+    _snapshot_with_retries(spec["repo"], rev, dest, patterns, max_workers, token)
     info = api.dataset_info(spec["repo"], revision=rev, files_metadata=True)
     expected = {}
     for s in info.siblings:
@@ -81,8 +104,7 @@ def download_v6(layout: Layout, refresh: bool) -> dict:
     api = HfApi(token=token)
     dest = layout.raw / "v6"
     rev = _pinned_revision(api, V6_REPO, dest / "REVISION", refresh)
-    snapshot_download(repo_id=V6_REPO, repo_type="dataset", revision=rev, local_dir=str(dest),
-                      allow_patterns=list(V6_FILES) + ["README.md"], token=token)
+    _snapshot_with_retries(V6_REPO, rev, dest, list(V6_FILES) + ["README.md"], 2, token)
     out = {}
     for rel in V6_FILES:
         p = dest / rel
