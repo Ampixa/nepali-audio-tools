@@ -1,0 +1,97 @@
+{
+  "counted_additive_hours": 0.0,
+  "counting_rule": "Canonical source rights make a source eligible for audit, not accepted. Count only prior-disjoint rows that pass every queryable publisher contract.",
+  "sources": [
+    {
+      "candidate_hours": 154.637111,
+      "canonical_revision": null,
+      "evidence_url": "https://www.openslr.org/54/",
+      "license": "CC-BY-SA-4.0",
+      "next_action": "Keep the canonical source and existing v6 rows pinned; do not retrieve derivatives as additive data.",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "existing_v6_nonadditive",
+      "rights_status": "redistributable",
+      "source_id": "openslr54"
+    },
+    {
+      "candidate_hours": 103.263663,
+      "canonical_revision": "5f4495c91d500742a58d1be2ab07d77f73c0acf8",
+      "evidence_url": "https://github.com/AI4Bharat/IndicVoices-R",
+      "license": "CC-BY-4.0",
+      "next_action": "Finish basic signal, music/noise, listening, owner-rights, and contract mapping on the pinned train bridge; keep test and absent-v6 exclusions in force.",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "existing_v6_contract_gaps",
+      "rights_status": "research_only",
+      "source_id": "indicvoices_r"
+    },
+    {
+      "candidate_hours": 2.796025,
+      "canonical_revision": null,
+      "evidence_url": "https://www.openslr.org/43/",
+      "license": "CC-BY-SA-4.0",
+      "next_action": "Keep the authoritative 48 kHz package as canonical replacement material. All 2,064 transcripts exactly overlap the Pujan manifest in v6, so neither the canonical audio nor resampled derivatives add prior-disjoint hours.",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "canonical_materialized_all_text_overlaps_existing_v6",
+      "rights_status": "redistributable",
+      "source_id": "openslr43"
+    },
+    {
+      "candidate_hours": 14.509983,
+      "candidate_rows": 4363,
+      "canonical_revision": "10b20dadef85684efea8561331323382da703432",
+      "evidence_url": "https://huggingface.co/datasets/google/fleurs/tree/10b20dadef85684efea8561331323382da703432",
+      "license": "CC-BY-4.0",
+      "next_action": "Retain the pinned metadata as canonical provenance. All 4,363 filenames map uniquely to Pujan reference rows with exact frame-count and sample-rate equality, so FLEURS adds zero prior-disjoint hours. Retrieve canonical audio only when PCM confirmation or canonical replacement quality justifies the 2.64 GB transfer.",
+      "pcm_overlap_status": "canonical_audio_not_retrieved",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "canonical_metadata_all_source_keys_overlap_existing_reference",
+      "rights_status": "redistributable",
+      "source_key_and_format_match_rows": 4363,
+      "source_key_overlap_rows": 4363,
+      "source_id": "google_fleurs_ne_np"
+    },
+    {
+      "candidate_hours": 1.38,
+      "candidate_rows": 1204,
+      "canonical_revision": "cv-corpus-26.0-2026-06-12",
+      "evidence_url": "https://mozilladatacollective.com/datasets/cmqi732rk00himf07x3hy8twt",
+      "gross_clips": 1739,
+      "gross_recorded_hours": 2.0,
+      "license": "CC0-1.0",
+      "next_action": "The official 26.0 page is pinned. Obtain an MDC API key and explicitly accept the dataset terms on an authorized host before retrieving the 42,381,680-byte archive; then hash it and audit overlap against the Common Voice material in Pujan. Never re-host the archive or attempt speaker re-identification.",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "canonical_page_pinned_archive_access_and_overlap_pending",
+      "rights_status": "research_only",
+      "source_id": "common_voice_ne_np"
+    },
+    {
+      "access_status": "authorized_local_orchestration_host_only",
+      "candidate_hours": 55.1,
+      "candidate_rows": 31255,
+      "canonical_revision": "632f55c7ac590219d41cd7adffce5b440e4604f5",
+      "evidence_url": "https://huggingface.co/datasets/ai4bharat/Rasa/blob/632f55c7ac590219d41cd7adffce5b440e4604f5/README.md",
+      "female_candidate_hours": 28.74,
+      "license": "CC-BY-4.0",
+      "male_candidate_hours": 26.36,
+      "next_action": "Authorize omac directly through the Hugging Face gate without copying cached credentials. Retrieve one pinned Parquet shard as a pilot, verify its LFS SHA-256 and schema, then audit duration, audio fingerprints, overlap, quality, speaker mapping, and listening evidence before scaling.",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "canonical_card_pinned_remote_retrieval_and_dedupe_pending",
+      "rights_status": "redistributable",
+      "source_id": "rasa_nepali",
+      "source_speaker_lanes": 2
+    },
+    {
+      "candidate_hours": null,
+      "canonical_revision": null,
+      "evidence_url": "https://www.openslr.org/143/",
+      "license": "CC-BY-NC-SA-4.0",
+      "next_action": "Keep the canonical archive and audit evidence pinned. All 675 rows exactly overlap Pujan manifest text and therefore add zero prior-disjoint hours; retain only for canonical provenance and any future resampling-aware audio confirmation.",
+      "prior_disjoint_additive_hours": 0.0,
+      "queue_status": "canonical_materialized_all_text_overlaps_existing_v6",
+      "rights_status": "research_only",
+      "source_id": "openslr143"
+    }
+  ],
+  "strategic_gap": "Known canonical public Nepali sources are orders of magnitude below 10,000 hours. The target requires a rights-cleared collection or licensing program in addition to public-source cleanup.",
+  "version": "canonical_nepali_source_queue_v1"
+}

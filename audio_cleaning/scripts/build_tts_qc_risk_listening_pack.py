@@ -22,7 +22,6 @@ DEFAULT_RISK_TSV = CATALOG / "k2_tts_audio_unique_prefinal_audio_quality_risk_ro
 DEFAULT_MASTER_TSV = CATALOG / "tts_listening_master_queue_20260613.tsv"
 DEFAULT_OUT_DIR = CATALOG / "tts_qc_risk_listening_pack_20260614"
 DEFAULT_HOST = "k2@100.97.238.103"
-DEFAULT_PASSWORD = "codingjokers"
 
 LABEL_FIELDS = ["label_audio_clean", "label_text_match", "label_single_speaker", "notes"]
 SHEET_FIELDS = [
@@ -110,7 +109,7 @@ def select_rows(risk_rows: list[dict[str, str]], master_rows: list[dict[str, str
     return selected
 
 
-def scp_remote_batch(host: str, password: str, remote_paths: list[str], local_dir: Path) -> None:
+def scp_remote_batch(host: str, remote_paths: list[str], local_dir: Path) -> None:
     local_dir.mkdir(parents=True, exist_ok=True)
     if not remote_paths:
         return
@@ -124,18 +123,11 @@ def scp_remote_batch(host: str, password: str, remote_paths: list[str], local_di
     )
     remote = "bash -lc " + shlex.quote("python3 -c " + shlex.quote(code))
     cmd = [
-        "sshpass",
-        "-p",
-        password,
         "ssh",
         "-o",
-        "PubkeyAuthentication=no",
+        "BatchMode=yes",
         "-o",
-        "PreferredAuthentications=password",
-        "-o",
-        "StrictHostKeyChecking=no",
-        "-o",
-        "UserKnownHostsFile=/dev/null",
+        "StrictHostKeyChecking=accept-new",
         host,
         remote,
     ]
@@ -144,7 +136,7 @@ def scp_remote_batch(host: str, password: str, remote_paths: list[str], local_di
         tar.extractall(local_dir)
 
 
-def write_review_pack(out_dir: Path, rows: list[dict[str, str]], host: str, password: str, copy_audio: bool) -> dict[str, Any]:
+def write_review_pack(out_dir: Path, rows: list[dict[str, str]], host: str, copy_audio: bool) -> dict[str, Any]:
     audio_dir = out_dir / "audio"
     review_sheet = out_dir / "review_sheet.tsv"
     review_manifest = out_dir / "review_manifest.jsonl"
@@ -155,7 +147,7 @@ def write_review_pack(out_dir: Path, rows: list[dict[str, str]], host: str, pass
     audio_dir.mkdir(parents=True, exist_ok=True)
     if copy_audio:
         remote_paths = [row["resolved_audio_path"] for row in rows]
-        scp_remote_batch(host, password, remote_paths, audio_dir)
+        scp_remote_batch(host, remote_paths, audio_dir)
 
     with review_sheet.open("w", encoding="utf-8", newline="") as sf, review_manifest.open("w", encoding="utf-8") as mf:
         writer = csv.DictWriter(sf, fieldnames=SHEET_FIELDS, delimiter="\t")
@@ -222,14 +214,13 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--target-rows", type=int, default=160)
     parser.add_argument("--host", default=DEFAULT_HOST)
-    parser.add_argument("--password", default=DEFAULT_PASSWORD)
     parser.add_argument("--no-copy-audio", action="store_true")
     args = parser.parse_args()
 
     risk_rows = read_tsv(args.risk_tsv)
     master_rows = read_tsv(args.master_tsv)
     selected = select_rows(risk_rows, master_rows, args.target_rows)
-    pack = write_review_pack(args.out_dir, selected, args.host, args.password, copy_audio=not args.no_copy_audio)
+    pack = write_review_pack(args.out_dir, selected, args.host, copy_audio=not args.no_copy_audio)
 
     master_ids = {row.get("source_row_id") or row.get("id") for row in master_rows}
     selected_ids = {row.get("id") for row in selected}

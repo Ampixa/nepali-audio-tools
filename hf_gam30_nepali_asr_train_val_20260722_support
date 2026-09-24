@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 4846,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/support_files_summary.json",
+    "--job",
+    "hf_gam30_nepali_asr_train_val_20260722_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:20:59.074211+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "876f0455e12b15294142eb008338a0c72b37df26912f5af95fa132556913aa54",
+  "job_id": "hf_gam30_nepali_asr_train_val_20260722_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "a1a69131ce6d3b50b162300628c28fa1baf10dfa4a3b6ff1b43e619153278998",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/support_files",
+  "pid": 13513,
+  "repo_id": "gam30/Nepali-asr-train-val",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "3639cc9f9c535257f4c364ca3719b88a874837c8",
+  "selected_bytes": 4846,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:20:58.119441+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_train_val_20260722/support_files_summary.json",
+  "summary_sha256": "899dd1bd7cd85d3228c4c781bd536762eb2c5bf71a2706ec093491284c8640e3",
+  "updated_at": "2026-07-21T23:20:59.074208+00:00"
+}

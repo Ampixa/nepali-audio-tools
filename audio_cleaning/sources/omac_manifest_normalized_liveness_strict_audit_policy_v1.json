@@ -1,0 +1,122 @@
+{
+  "policy_version": "omac_manifest_normalized_liveness_strict_audit_policy_v1",
+  "expected_controller_id": "k2_to_omac_controller_manifest_normalized_20260724T020820Z",
+  "expected_stale_running_records": 0,
+  "minimum_attempt_advance": 1,
+  "time_ceilings_sec": {
+    "max_observation_gap": 720000.0,
+    "max_current_activity_age": 14400.0,
+    "max_dependent_heartbeat_age": 900.0
+  },
+  "phase_transition": {
+    "before_phase": "v1",
+    "after_phase": "v2",
+    "before_manifest_sha256": "728d8656734ed1c5952328d740d786bc4da71babe1d083808722d55091eb7f84",
+    "after_manifest_sha256": "212b5d4218abc42fa52d944c0de51941c15a703df52d0d8debf3b357678c2a77"
+  },
+  "terminal_completion": {
+    "expected_final_phase": "v2",
+    "first_manifest_sha256": "728d8656734ed1c5952328d740d786bc4da71babe1d083808722d55091eb7f84",
+    "final_manifest_sha256": "212b5d4218abc42fa52d944c0de51941c15a703df52d0d8debf3b357678c2a77"
+  },
+  "manifest_normalization": {
+    "source_manifest_sha256": "212b5d4218abc42fa52d944c0de51941c15a703df52d0d8debf3b357678c2a77",
+    "effective_manifest_sha256": "6ef01adcc456d7dc27867986d94224560d23d31e97aca8d4242c4d327b4e03d1",
+    "comment_lines_excluded": 5,
+    "blank_lines_excluded": 0,
+    "data_lines": 81,
+    "missing_data_paths_remain_fatal": true
+  },
+  "dependent_chain_contract": {
+    "filename": "omac_manifest_normalized_dependent_chain_v1.json",
+    "sha256": "12a8bd846fb4d4f2f662985b80154617b69da995668aa4e6f77bda2bd643e778",
+    "contract_version": "remote_named_dependent_chain_v1",
+    "dependent_job_count": 5
+  },
+  "post_rollover_capture_runner": {
+    "filename": "capture_and_audit_omac_manifest_normalized.py",
+    "sha256": "18c8d559bb1a655ef6fdd0c79ed45b0d59dd037e5517ab5a34b6e868e0576c5c",
+    "runner_version": "omac_manifest_normalized_capture_and_audit_v1",
+    "success_status": "verified_post_rollover_snapshot_captured_and_audited",
+    "test_filename": "test_capture_and_audit_omac_manifest_normalized.py",
+    "test_sha256": "61faf2c3703373f072a91d89cf52a140cad1ae51a37f4d2843551f71f137c6c5",
+    "snapshot_materializer_filename": "materialize_remote_job_snapshot.py",
+    "snapshot_materializer_sha256": "cdce2daf4922cf65ba1a6fbfe2497fa13cb600d4f91240600ba12cb96d592205",
+    "snapshot_materializer_test_filename": "test_materialize_remote_job_snapshot.py",
+    "snapshot_materializer_test_sha256": "3f7c12726a100e2599aecda386d4dc40a6f1c0db80f8d5632a3c62b96a08c858"
+  },
+  "post_rollover_capture_observer": {
+    "filename": "observe_and_capture_omac_manifest_normalized.py",
+    "sha256": "f534f44b2a40de238502f9f9c3a64bf7ec2c6a0e216280f01bb68dae1bd6bc8a",
+    "observer_version": "omac_manifest_normalized_capture_observer_v1",
+    "test_filename": "test_observe_and_capture_omac_manifest_normalized.py",
+    "test_sha256": "e92b1f9f140451ebf3b336c4326ff6dd5984371e5c60e682ef26cf8c473d50c0",
+    "expected_runner_sha256": "18c8d559bb1a655ef6fdd0c79ed45b0d59dd037e5517ab5a34b6e868e0576c5c",
+    "remote_receipt_id": "omac_manifest_normalized_rollover_20260724T020820Z",
+    "receipt_absent_exit_code": 44,
+    "singleton_lock_required": true,
+    "automatic_runner_retries": 0,
+    "ssh_errors_may_trigger_capture": false,
+    "malformed_receipts_may_trigger_capture": false
+  },
+  "auditors": {
+    "normalized_transfer_resume": {
+      "filename": "audit_omac_transfer_resume.py",
+      "sha256": "6357d20c12d76ff0e778cac48b8ea140401289b8e84c866495750b763edffa28",
+      "audit_version": "omac_transfer_resume_audit_v2",
+      "success_status": "verified_omac_v2_resume_live"
+    },
+    "post_rollover_snapshot_bundle": {
+      "filename": "audit_omac_manifest_normalized_snapshot_bundle.py",
+      "sha256": "397d6971768732f09b5a8bab78c4157df02357b35ffe30eeff94d5268e6f4b25",
+      "bundle_version": "omac_manifest_normalized_snapshot_bundle_v1",
+      "success_status": "verified_manifest_normalized_live_snapshot_bundle",
+      "test_filename": "test_omac_manifest_normalized_snapshot_bundle.py",
+      "test_sha256": "108cd7e5ee028be1cf0f749b1a8a6030d54d930241d6646e98290b0a1b44d433"
+    },
+    "same_worker_point_liveness": {
+      "filename": "audit_remote_named_job_liveness.py",
+      "sha256": "60ac22f3d63c89633b2839c754dccb9b4b6499ceefd1461d69b27e16f58993c8",
+      "audit_version": "remote_job_liveness_audit_v1",
+      "wrapper_version": "remote_named_job_liveness_wrapper_v1",
+      "base_auditor_filename": "audit_remote_job_liveness.py",
+      "base_auditor_sha256": "fda26c51f36d885605be12bb8e85548b76eb76edfa015724c0a1cb58a4479297",
+      "success_status": "verified_live_transfer_with_stale_superseded_records"
+    },
+    "same_worker_attempt_progress": {
+      "filename": "audit_remote_job_liveness_progress.py",
+      "sha256": "54963cf5d632cc4a23d7a194a91bcbfd5c05f1e25c39130cc47afebef073f12f",
+      "audit_version": "remote_job_liveness_progress_audit_v1",
+      "success_status": "verified_retry_progress_with_active_rsync"
+    },
+    "same_phase_retry_rollover": {
+      "filename": "audit_remote_job_liveness_rollover.py",
+      "sha256": "a2c8b996879f86e447ab1bd5a98e690e148719c3451285217377eb1c4df84032",
+      "audit_version": "remote_job_liveness_rollover_audit_v1",
+      "success_status": "verified_serialized_transfer_rollover"
+    },
+    "phase_transition": {
+      "filename": "audit_remote_job_liveness_phase_transition.py",
+      "sha256": "77d0486ef09963b4a001a999fb6cf9b1b134f4f18b8c7a7f3d5dcfba3cf04391",
+      "audit_version": "remote_job_liveness_phase_transition_audit_v1",
+      "success_status": "verified_serialized_transfer_phase_transition"
+    },
+    "same_worker_same_attempt_continuity": {
+      "filename": "audit_remote_job_liveness_continuity.py",
+      "sha256": "5972af9bd006ecb73aef252cfb474c0c779d05d14dfbe00c0abcb9a80519fd84",
+      "audit_version": "remote_job_liveness_continuity_audit_v1",
+      "success_status": "verified_same_attempt_rsync_continuity"
+    },
+    "terminal_transfer_completion": {
+      "filename": "audit_remote_job_liveness_completion.py",
+      "sha256": "ddc72dc91e37033085122e54a3c899256141434e32fa59df3ec6ddda5cd1bb03",
+      "audit_version": "remote_job_liveness_completion_audit_v1",
+      "success_status": "verified_serialized_transfer_completion"
+    }
+  },
+  "checkpoint_promotion_authorized": false,
+  "candidate_audio_hours": 0.0,
+  "counted_hours": 0.0,
+  "final_accepted_hours": 0.0,
+  "counting_rule": "This policy authorizes hash-pinned local liveness auditors, a fail-closed one-shot capture observer, and an exact comment-only manifest normalization contract. It grants no remote action, transfer completion, checkpoint promotion, corpus acceptance, or accepted audio hours."
+}

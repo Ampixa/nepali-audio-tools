@@ -1,0 +1,400 @@
+{
+  "version": "hf_nepali_audio_expanded_triage_v1",
+  "counted_hours": 0.0,
+  "counting_rule": "Expanded-search decisions remain zero-hour until source-specific provenance, rights, overlap, quality, speaker, listening, and packaging gates pass.",
+  "base_triage": {
+    "path": "audio_cleaning/sources/hf_nepali_audio_source_triage_v1.json",
+    "sha256": "a1497ea246d2c7ea4c3a70b758fe3079c424998f503a1b91522b865f212f65b5"
+  },
+  "decisions": [
+    {
+      "decision": "reject_unknown_license_and_provenance",
+      "declared_license": "unknown",
+      "reason": "The pinned card contains only an unknown-license tag.",
+      "repo_id": "sansskri/nepali_asr_data",
+      "revision": "67ec947b4b9ec4a38afafa596be3557fa0880417"
+    },
+    {
+      "decision": "hold_declared_child_parent_provenance_and_rights_missing",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned card declares a filtered child of lilgoose777/nepali-tts-slr54-part-b. The parent remains unknown_do_not_train with absent original-recording source and rights evidence; the child license tag does not cure that gap.",
+      "repo_id": "Titung/nepali-tts-slr54-female-5-15s",
+      "revision": "22b9a789b4fa9062660206283417684bc6aade4c"
+    },
+    {
+      "decision": "hold_original_recording_rights_missing",
+      "declared_license": "cc-by-sa-4.0",
+      "reason": "The pinned card lists podcasts, news, parliament, and storytelling as source classes but provides no original item URLs or rightsholder permission evidence.",
+      "repo_id": "tonibirat/nepali-asr-benchmark-50gb",
+      "revision": "50c3ffa2682752642c843bd5d7309205e9946bed"
+    },
+    {
+      "decision": "hold_third_party_youtube_recording_rights_and_voice_consent_missing",
+      "declared_license": "cc-by-nc-4.0",
+      "reason": "The pinned card identifies 20,805 clips / 58.42 hours from 161 videos across 20 public YouTube channels and declares per-clip video IDs and offsets, but it provides no channel-owner permission or speaker voice-consent evidence. Public availability, the repository license tag, and the uploader's research fair-use assertion do not establish upstream recording or TTS rights.",
+      "repo_id": "saileshbro/nepali-cs-asr",
+      "revision": "0d37196451d6a369c9a1901ff1a795903bc0ea27"
+    },
+    {
+      "decision": "exclude_verified_non_audio_asr_benchmark",
+      "declared_license": "cc-by-nc-4.0",
+      "reason": "The exact-revision inventory, card, and all 18 digest-bound Parquet schemas verify 59,442 ASR reference, hypothesis, WER, and CER rows with no audio column. The repository explicitly does not redistribute its OpenSLR54, FLEURS, or Common Voice source audio and is not an additive TTS audio source.",
+      "repo_id": "sumanpaudel1997/nepali-asr-benchmark",
+      "revision": "e1c97df8f28b74017c39846aa8dda3d65b4e8277"
+    },
+    {
+      "access_status": "manual_gate_detected_20260723",
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The unchanged exact-revision 403-byte card declares 177,221 audio/text/text_description rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. Hugging Face now marks the repository manually gated. The 19.77 GB Parquet payload remains unrequested because the provenance and access gates are blocked.",
+      "repo_id": "lilgoose7777/slr-combined-nepali-tts2",
+      "revision": "8105a12a193b5efe285a8f35b87674bc920be0da"
+    },
+    {
+      "access_status": "manual_gate_detected_20260723",
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The unchanged exact-revision 403-byte card declares 178,697 audio/text/text_description rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. Hugging Face now marks the repository manually gated. The 19.22 GB Parquet payload remains unrequested because the provenance and access gates are blocked.",
+      "repo_id": "lilgoose7777/slr-combined-nepali-tts",
+      "revision": "a59b061af58e06c230c9dc060875dc6c8e35e146"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 364-byte card declares 32,299 audio/text rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. The 14.34 GB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "kkarhm/nepali-english-asr",
+      "revision": "5a5e7b7571827736b0e49a5d3dc9b272ede5212c"
+    },
+    {
+      "decision": "hold_exact_payload_clone_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 363-byte card declares 137,405 audio/text rows but no license or recording provenance. All 25 Parquet paths, sizes, and LFS SHA-256 digests exactly match Shyyamsh/nepali-english-codemixed-asr, proving the payload is a clone rather than an additive source; neither payload was retrieved.",
+      "repo_id": "kkarhm/nepali-english-codemixed-asr",
+      "revision": "92139275b45d32bdd33d146dcdb6445e9fa5f89a"
+    },
+    {
+      "decision": "hold_exact_payload_clone_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 363-byte card declares 137,405 audio/text rows but no license or recording provenance. All 25 Parquet paths, sizes, and LFS SHA-256 digests exactly match kkarhm/nepali-english-codemixed-asr, proving the payload is a clone rather than an additive source; neither payload was retrieved.",
+      "repo_id": "Shyyamsh/nepali-english-codemixed-asr",
+      "revision": "0780b3f91a937dad9ae6164b08259a6cbbf1e92e"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 520-byte card declares 14,604 audio/text/duration/original-ID rows but has no prose body, license, original recording source, rights chain, speaker provenance, or overlap evidence. The 6.81 GB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "tonibirat/Sagarmatha-ASR-Nepali-Diamond-V2",
+      "revision": "f5b4fa2bcf84b83257e6d5f6690b2469afbbfd7f"
+    },
+    {
+      "decision": "exclude_precomputed_asr_features_not_queryable_audio",
+      "declared_license": "unknown",
+      "reason": "The exact-revision generated card declares 29,718 rows containing only precomputed input_features and token labels, while the 60-file inventory contains no standalone audio files. The 5.20 GB Parquet payload is a model-training representation rather than queryable TTS audio and remains unrequested.",
+      "repo_id": "maharjanabeeral/nepali-asr-dataset-mapped",
+      "revision": "b65b30305c4f0b2912b7dd99a65c8643e9160b7a"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 361-byte card declares 29,718 audio/sentence rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. The 3.31 GB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "maharjanabeeral/nepali-asr-dataset-final",
+      "revision": "5e0da19c9da2bf4dd133dd25bbec2ff5e03a0b93"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 520-byte card declares 29,718 audio/sentence/duration rows but has no prose body, license, original recording source, rights chain, speaker provenance, or overlap evidence. The 3.31 GB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "Ayushma08/nepali-asr-cleaned",
+      "revision": "2727b991051f37b172670b2c756dc3b863a99561"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 436-byte card declares 7,088 audio/text/text-description/speaker-ID rows but has no prose body, license, original recording source, rights chain, stable speaker provenance, duration, or overlap evidence. The 2.28 GB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "lilgoose777/nepali-tts-merged",
+      "revision": "703faa5387b2c3ae7ab00824b0a6bd255ac83adb"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 517-byte card declares 4,428 utterance/speaker/path/transcription/SNR/audio rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. The 2.28 GB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "wandererupak/nepali_asr_evaluation_data",
+      "revision": "c3462bbea336449c14e90d892d446aafdbc37c28"
+    },
+    {
+      "decision": "hold_underspecified_openslr_derivative_lineage_rights_and_overlap",
+      "declared_license": "unknown",
+      "reason": "The pinned card claims 19,775 rows / 19.41 hours sourced from an unspecified OpenSLR corpus, with 40% augmented by crowd, traffic, construction, or wind noise. It provides no OpenSLR release ID, source URL or revision, upstream license, rights chain, row identity, overlap evidence, or augmentation manifest. The 2.24 GB payload remains unrequested and the claimed hours are not counted.",
+      "repo_id": "gam30/Nepali-asr-train-val",
+      "revision": "3639cc9f9c535257f4c364ca3719b88a874837c8"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 654-byte card declares 11,220 audio/sentence/text rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. The 984.50 MB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "Bijay13/nepali-asr-dataset-2",
+      "revision": "41bb38193b4e9578964bd33c4f8020650e4d010e"
+    },
+    {
+      "decision": "hold_exact_payload_clone_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision schema-only card declares 11,220 audio/sentence/text rows but no license or recording provenance. All four Parquet paths, sizes, and LFS SHA-256 digests exactly match Bijay13/nepali-asr-datasets-v3, proving the payload is a clone rather than an additive source; neither payload was retrieved.",
+      "repo_id": "Bijay13/nepali-asr-dataset-2-cleaned",
+      "revision": "c4c64b5fb82faefb9e68accd2c29a9bda42d2e45"
+    },
+    {
+      "decision": "hold_exact_payload_clone_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision schema-only card declares 11,220 audio/sentence/text rows but no license or recording provenance. All four Parquet paths, sizes, and LFS SHA-256 digests exactly match Bijay13/nepali-asr-dataset-2-cleaned, proving the payload is a clone rather than an additive source; neither payload was retrieved.",
+      "repo_id": "Bijay13/nepali-asr-datasets-v3",
+      "revision": "7988818cbfb7770c62d4f3e246136adb3609d14a"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 658-byte card declares 9,605 audio/sentence/text rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. Its LFS payload differs from the equal-row sibling and remains unrequested.",
+      "repo_id": "Bijay13/nepali-asr-dataset-v3-2",
+      "revision": "d00b5ce1312def1a65e8e6a757e4eab024c4a30e"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 632-byte card declares 9,605 audio/sentence/text rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. Its LFS payload differs from the equal-row sibling and remains unrequested.",
+      "repo_id": "Bijay13/nepali-asr-datasets-v3-2",
+      "revision": "f22c346ad82dfae5812eda36b3587431d1d175de"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The exact-revision 632-byte card declares 6,300 audio/sentence/text rows but has no prose body, license, original recording source, rights chain, speaker provenance, duration, or overlap evidence. The 574.91 MB Parquet payload remains unrequested because the provenance gate is already blocked.",
+      "repo_id": "Bijay13/nepali-asr-datasets-v3-3",
+      "revision": "74185b2728e82ca13c045add5ffc51b632e8ce4b"
+    },
+    {
+      "decision": "exclude_encoded_codec_tokens_not_queryable_audio",
+      "declared_license": "unknown",
+      "reason": "The exact-revision generated card declares 12,099 rows containing text, text descriptions, flattened codec codes, and code-shape metadata, while the four-file inventory contains no standalone audio files. The 807.61 MB Parquet payload is an encoded representation rather than queryable TTS audio and remains unrequested.",
+      "repo_id": "lilgoose777/cc100-nepali-tts-shristi-encoded",
+      "revision": "bd017ad07dc240ae68d6ecfdd72553f0bf6ff960"
+    },
+    {
+      "decision": "exclude_acoustic_quality_metadata_not_queryable_audio",
+      "declared_license": "unknown",
+      "reason": "The exact-revision generated card declares 10,000 rows containing text, phonemes, acoustic-quality measurements, augmentation labels, and related tags, while the three-file inventory contains no standalone audio files. The 5.20 MB Parquet payload is acoustic metadata rather than queryable TTS audio and remains unrequested.",
+      "repo_id": "Titung/nepali-tts-tagged",
+      "revision": "981b45c0d177f37c8775dcc3c4b2dc69ab84888a"
+    },
+    {
+      "decision": "exclude_verified_mos_ratings_no_audio",
+      "declared_license": "unknown",
+      "reason": "The complete exact-revision 168,467-byte CSV verifies 2,041 MOS rating rows across five named systems and contains no embedded audio. The two-file inventory has no README, license tag, or standalone audio files, so this is evaluation metadata rather than an additive queryable TTS audio source.",
+      "repo_id": "Oshara/nepali-tts-mos-results",
+      "revision": "dbe91a1e8d04d2ad79dae5651d73841cbe7ff820"
+    },
+    {
+      "decision": "exclude_verified_reference_only_fleurs_no_audio",
+      "declared_license": "unknown",
+      "reason": "The complete exact-revision Parquet verifies 726 rows with text, duration, and unique relative WAV paths, but no embedded audio. The three-file inventory has no standalone audio objects, and the pinned card identifies this as a FLEURS-derived noisy test manifest; its claimed 2.28 hours are referenced rather than redistributed and are not additive.",
+      "repo_id": "gam30/nepali-asr-test-set-all-noisy",
+      "revision": "578e14d388ebecceebe7f95c015ec5eecd7b89e2"
+    },
+    {
+      "decision": "hold_missing_card_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision inventory verifies 283 repository files / 35,912,009,214 bytes but no README or license tag. It provides no recording source, rights chain, speaker provenance, duration, or overlap evidence, so the payload remains unrequested and zero-hour.",
+      "repo_id": "Titung/himalaya-nepali-tts-amrita-extended",
+      "revision": "cb954464772888673e5f754ebc293a2be54c7489"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 292-byte generated card declares 70,043 audio/text/ID rows but has no prose body, license, recording source, rights chain, speaker provenance, duration, or overlap evidence. The 35.62 GB payload remains unrequested.",
+      "repo_id": "lilgoose777/himalaya-nepali-tts",
+      "revision": "9e05bdee21231a4053161896a6c1792ee34c128d"
+    },
+    {
+      "decision": "hold_missing_card_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision inventory verifies 16 repository files / 34,259,413,462 bytes but no README or license tag. It provides no recording source, rights chain, speaker provenance, duration, or overlap evidence, so the payload remains unrequested and zero-hour.",
+      "repo_id": "lilgoose777/himalaya-nepali-tts-amrita",
+      "revision": "ff6e3d8fc898960af4fd22c91dff8d8c57986571"
+    },
+    {
+      "decision": "hold_missing_card_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision inventory verifies 874 repository files / 30,817,865,043 bytes but no README or license tag. It provides no recording source, rights chain, speaker provenance, duration, or overlap evidence, so the payload remains unrequested and zero-hour.",
+      "repo_id": "Titung/c100-nepali-tts-2",
+      "revision": "35f3f59c4a9f08a81121cefa7eb9c48c7a03e292"
+    },
+    {
+      "decision": "hold_empty_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision inventory and retrieval bind a zero-byte README in a 312-file / 22,163,525,169-byte repository with no license tag. It provides no recording source, rights chain, speaker provenance, duration, or overlap evidence, so the payload remains unrequested and zero-hour.",
+      "repo_id": "Titung/cc100-nepali-tts",
+      "revision": "032cd0b75c6be88ab8a55647f7ffd7f1e16ed496"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 401-byte generated card declares 17,761 audio/text/text-description rows but has no prose body, license, recording source, rights chain, speaker provenance, duration, or overlap evidence. The 13.49 GB payload remains unrequested.",
+      "repo_id": "lilgoose777/cc100-nepali-tts-shristi-v2",
+      "revision": "dbe5d7275c3e39620fac419bb70629a7b4f9af4a"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 468-byte generated card declares 12,099 audio/text/text-description/speaker-ID rows but has no prose body, license, recording source, rights chain, duration, or overlap evidence. The 8.57 GB payload remains unrequested.",
+      "repo_id": "lilgoose777/cc100-nepali-tts-shristi",
+      "revision": "5e332d0f9534ede83a3a3ba214855657baf9610e"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 568-byte generated card declares 157,905 audio/transcription/speaker/utterance rows but has no prose body, license, recording source, rights chain, duration, or overlap evidence. The 8.03 GB payload remains unrequested.",
+      "repo_id": "Titung/nepali-asr",
+      "revision": "6d5fda1205d0dd8cbb7394305235e12bda19c96e"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 1,032-byte generated card declares 10,000 audio/text/acoustic-tag rows but has no prose body, license, recording source, rights chain, speaker provenance, or overlap evidence. The 6.41 GB payload remains unrequested.",
+      "repo_id": "Titung/nepali-tts-tagged-combined",
+      "revision": "2846308e67ac4b32fe803a82d04a8ddb19e987e2"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 553-byte generated card declares 6,881 audio/text/description/speaker/ID/duration rows but has no prose body, license, recording source, rights chain, speaker provenance, or overlap evidence. The 2.06 GB payload remains unrequested.",
+      "repo_id": "lilgoose777/nepali-tts-final",
+      "revision": "be74807920ec2e8747910d78669dcfff8bad79b9"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 461-byte generated card declares 5,024 audio/text/duration/description rows but has no prose body, license, recording source, rights chain, speaker provenance, or overlap evidence. The 1.96 GB payload remains unrequested.",
+      "repo_id": "lilgoose777/cc100-nepali-tts-filtered",
+      "revision": "40a133378c7cbff58a8760186b60e1b778838c41"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 549-byte generated card declares 5,024 audio/text/duration/description/text-description/speaker-ID rows but has no prose body, license, recording source, rights chain, stable speaker provenance, or overlap evidence. The 1.77 GB payload remains unrequested.",
+      "repo_id": "lilgoose777/cc100-nepali-tts-filteredshristi",
+      "revision": "c5a0a44b59019dfe5342b8d3955d305bb25c4bd4"
+    },
+    {
+      "decision": "hold_missing_card_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision inventory verifies 214 repository files / 1,523,522,951 bytes but no README or license tag. It provides no recording source, rights chain, speaker provenance, duration, or overlap evidence, so the payload remains unrequested and zero-hour.",
+      "repo_id": "Titung/nepali-oov-targeted-tts",
+      "revision": "b9b6c0a8e8e3cfd11d7b2b702ba51d69e4622676"
+    },
+    {
+      "decision": "exclude_encoded_codec_tokens_not_queryable_audio",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision generated card declares 17,761 rows containing text, text descriptions, flattened codec codes, and code-shape metadata, while the four-file inventory contains no standalone audio files. The 950.54 MB Parquet payload is an encoded representation rather than queryable TTS audio and remains unrequested.",
+      "repo_id": "lilgoose777/cc100-nepali-tts-shristi-encoded-v2",
+      "revision": "619567e11bfc331f75486a2a38f41e89193ec1eb"
+    },
+    {
+      "decision": "hold_minimal_card_missing_license_and_recording_provenance",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision 542-byte generated card declares 2,064 audio/text/text-description/speaker-ID rows but has no prose body, license, recording source, rights chain, stable speaker provenance, duration, or overlap evidence. The 317.31 MB payload remains unrequested.",
+      "repo_id": "lilgoose777/nepali-tts-cleaned",
+      "revision": "5fbee6177e816062e5fe97a8106e915876e013e1"
+    },
+    {
+      "decision": "hold_mixed_staging_rights_provenance_and_overlap_missing",
+      "declared_license": "unknown",
+      "reason": "The cached-credential exact-revision inventory verifies a private 10,891-file / 251,781,436,297-byte staging repository containing 10,347 loose audio files, 152 archive packages, and repeated clean/audit/shard generations. Its 210-byte card documents relative staging paths only; it has no license, item-level source-rights chain, speaker consent, package-level uniqueness, or authoritative additive-hour manifest. Repository bytes are not treated as one corpus and remain zero-hour.",
+      "repo_id": "voidash/nepali-asr-staging",
+      "revision": "04d6579fe11487cfa37eadd3bf272c19bb2350a8"
+    },
+    {
+      "decision": "hold_internal_recording_rights_and_overlap_missing",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned card claims 265.7 hours: 154.6 hours reprocessed from OpenSLR54 and 111.1 internal hours aggregated from broadcast media, podcasts, and studio recordings. The OpenSLR54 component is nonadditive to the existing corpus, while the internal component has no item-level recording source, rightsholder permission, speaker identity or consent, or overlap manifest. The repository license tag does not establish those upstream rights.",
+      "repo_id": "tonibirat/Sagarmatha-ASR-Nepali-Diamond-V3",
+      "revision": "d48d9ea221721fe2ef4eb2efed6047aa56c78a0e"
+    },
+    {
+      "decision": "hold_declared_openslr54_derivative_nonadditive_and_parent_rights_missing",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned card declares a 9,361-row / 16.11-hour filtered derivative built from all 13 lilgoose777 SLR54 parts. Those parents are already identified as OpenSLR54-family derivatives and cannot add hours beyond the existing OpenSLR54 corpus; their original recording-rights evidence also remains incomplete. The Parquet payload remains unrequested.",
+      "repo_id": "lilgoose777/nepali-tts-slr54-female-5-15s",
+      "revision": "c59f14f329af22bffbc36c444fdad32e6225a71f"
+    },
+    {
+      "decision": "hold_third_party_youtube_recording_rights_and_voice_consent_missing",
+      "declared_license": "unknown",
+      "reason": "The private pinned card declares 9,707 segments / 19.5 hours sourced entirely from YouTube and labels every row internal-youtube-derived. It provides video IDs as voice groupings but no channel-owner permission, speaker voice consent, public license, or item-level rights evidence. Internal-only labeling and quality filtering do not establish TTS training rights.",
+      "repo_id": "voidash/nepali-tts-clean-readvoice-v0",
+      "revision": "f85b93ac96166ab8196589789209e8d29c0df1fc"
+    },
+    {
+      "decision": "hold_volunteer_voice_consent_and_release_evidence_missing",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned card describes 223 volunteer-recorded sentences from speaker_01 and declares CC BY 4.0, but it includes no participant release, voice-consent scope, rightsholder identity, or consent-to-TTS evidence bound to the recording set. The 142.75 MB Parquet payload remains unrequested pending that evidence.",
+      "repo_id": "Titung/nepali-oov-tts-benchmark",
+      "revision": "e1761bb4b4257d7d7e2650cf1eb13697bd32798e"
+    },
+    {
+      "decision": "exclude_verified_text_only_codeswitch_sidecar_no_audio",
+      "declared_license": "unknown",
+      "reason": "The exact five-file private inventory and pinned card identify a JSONL text-transformation sidecar derived from voidash/nepali-tts-ready/silver_clean. It contains original and code-switched text, replacement spans, a lexicon, and review notes, but no audio-bearing file type or queryable audio payload. It is nonadditive and contributes zero hours.",
+      "repo_id": "voidash/nepali-tts-ready-codeswitch",
+      "revision": "100efe9e4ccad96f03116f27fd13f86240957571"
+    }
+  ],
+  "evidence": {
+    "ayushma08_nepali_asr_cleaned_minimal_card_audit_sha256": "315437103a771f883e00e6328b6eaa63a76d0bd23a59fcbe75a383f8333a329a",
+    "bijay13_nepali_asr_clone_family_audit_sha256": "f04d986cad47a345b18f0b3066089d3b7b4d5b39454ecb798fb1d128caac8a04",
+    "bijay13_nepali_asr_dataset_2_cleaned_minimal_card_audit_sha256": "22bb925534d2596b4d21febc6409104b0e795591edf2f67b729e54ce448d44eb",
+    "bijay13_nepali_asr_dataset_2_minimal_card_audit_sha256": "cd50df73ffed25f4b1198ad3115498c69e67a8577a1def683b7efb57fb5059eb",
+    "bijay13_nepali_asr_dataset_v3_2_minimal_card_audit_sha256": "cbefe1b0b6c6e5ea02e1723b8137af341e1746870f6a77b9b5bcdafb3737409e",
+    "bijay13_nepali_asr_datasets_v3_2_minimal_card_audit_sha256": "b6a30b543c68f5b868d57d32449c3551912accf2298c880040489b919dcdfa6f",
+    "bijay13_nepali_asr_datasets_v3_3_minimal_card_audit_sha256": "254e5c09fb0c3ec514164c4b2f0d2f3bd7b3699c41bc41dcb4e37a520a91ac69",
+    "bijay13_nepali_asr_datasets_v3_minimal_card_audit_sha256": "50cb796c3f545c8df0bae0990ad3560801ae73b3e3ec63afd01866bb5a061e30",
+    "codemixed_asr_exact_payload_clone_family_audit_sha256": "6e621c228f2777410542ca141090130e983cdf134fd6d1e5f06f23fb28cebd0c",
+    "gam30_nepali_asr_test_set_all_noisy_tabular_audit_sha256": "01377dc8045c2ca943afd1407baf3b7a5028de9c3e93c4bd0b1f6b949df406e6",
+    "gam30_nepali_asr_train_val_openslr_derivative_audit_sha256": "204771940ed7e8c3cb2f0f129ffc58dd54d0599b3d358b21bdc14217bc0693e2",
+    "kkarhm_nepali_english_asr_minimal_card_audit_sha256": "366440250c3b88484f52817b52c408eb78b0de8eb5342e95e9fa4631bfa7db19",
+    "kkarhm_nepali_english_codemixed_asr_minimal_card_audit_sha256": "5f9d0d194fa24b9a76985beac503588bf93abc698a30fc088039c3c89db4e88a",
+    "lilgoose7777_slr_combined_tts2_minimal_card_audit_sha256": "38f433e189eef4e14d4955e543b887aaf59ccd1910e18503d538327fd828ee34",
+    "lilgoose7777_slr_combined_tts_minimal_card_audit_sha256": "5a7479898503b0c027de0d800e3e1af111d6103268875556295975b7816272a7",
+    "lilgoose777_cc100_nepali_tts_filtered_minimal_card_audit_sha256": "59e71f7ba9603a899045bd630f9d8ed6048106d2f0ce21a2bdb120c452103739",
+    "lilgoose777_cc100_nepali_tts_filteredshristi_minimal_card_audit_sha256": "4df53b519111ba43d37c94c7a62a86a5f2668abf020f5bf72de1849012b72c0d",
+    "lilgoose777_cc100_nepali_tts_shristi_encoded_feature_card_audit_sha256": "af01432a255b7092ff829d42e9905aab91c60ff2623eb4071bf07483dd755057",
+    "lilgoose777_cc100_nepali_tts_shristi_encoded_v2_feature_card_audit_sha256": "5974bb927c27b0df62ad102de88f1f2318b14785e5e743a30635770f2d875fc0",
+    "lilgoose777_cc100_nepali_tts_shristi_minimal_card_audit_sha256": "c82b13470b6194935a4840ac625b69ffaef5876fd2698a31ae21c35ce806e6f6",
+    "lilgoose777_cc100_nepali_tts_shristi_v2_minimal_card_audit_sha256": "c429b3b97d12e2249331f23a2b394d59eaca1a8040d232639bdc67b296c8c911",
+    "lilgoose777_himalaya_nepali_tts_amrita_missing_card_audit_sha256": "0b09a287eb10a7bf9837e41b1c08da8ea2d985b01b2af5496d689b7b2bcf65be",
+    "lilgoose777_himalaya_nepali_tts_minimal_card_audit_sha256": "f954c7298a252874d759276fc852d14574f31686c830303ec2ff5f0a34e11f8f",
+    "lilgoose777_nepali_tts_cleaned_minimal_card_audit_sha256": "9eabbe05efa6ae4ac4b35b316f164523f4195cb14714b6ed01bb75523d6b2101",
+    "lilgoose777_nepali_tts_final_minimal_card_audit_sha256": "1274eb5800b7d902e8a18baad9856c8cc02de9f232566627bfa778103e1dfaba",
+    "lilgoose777_nepali_tts_merged_minimal_card_audit_sha256": "2a67fbfa74d044ad52a5f3082ad88c8bddb1bb0074575755b3292f9b4730495e",
+    "lilgoose777_nepali_tts_slr54_female_prose_card_audit_sha256": "6eb4ad8b6a6d436595059cabf970f192743304fc21b80ddaebb908aedd826c9a",
+    "maharjanabeeral_nepali_asr_dataset_final_minimal_card_audit_sha256": "d77e12e73969f5d831715ae45b20b65735b54514980f6c31dc00bf97cdbdcbe2",
+    "maharjanabeeral_nepali_asr_dataset_mapped_feature_card_audit_sha256": "2b8d5fcbcaa2c9e6fd0ae15841ea35849ee81e897ee74ba5118db681d930f142",
+    "oshara_nepali_tts_mos_results_tabular_audit_sha256": "c7b1da857609218d75a223cf7a2142035dd0d2576124e11e48f50ee9fd3969a4",
+    "saileshbro_public_video_excerpt_card_audit_sha256": "c4de9b3f661cf2200198ad2256bc987ea2b4793a4d12444615cc8eb315c399b6",
+    "shyyamsh_nepali_english_codemixed_asr_minimal_card_audit_sha256": "b19ce1035072e57cc73eb8abdbfa57aff52498026e10c7b3e3d45c89b4dbc44f",
+    "sumanpaudel_non_audio_benchmark_audit_sha256": "9057f0ea65baed497a52bad88df6abfe430f5e5e44143301314948345f8b13aa",
+    "titung_child_source_audit_sha256": "f9dc5c307c316749ff51aa6c4acca17ee7a06f87066452ec6ff90dbdf07690e8",
+    "titung_c100_nepali_tts_2_missing_card_audit_sha256": "bf3571eb24280a29e11dc175a0eb41955d5982980fa3c6fcf520cd11a136778e",
+    "titung_cc100_nepali_tts_empty_card_audit_sha256": "3d56782272942d1bd8fc50f520e512000827f1ea1da43356e14b9fa034ae85e8",
+    "titung_himalaya_nepali_tts_amrita_extended_missing_card_audit_sha256": "cfb39d6f09b7f2a34c35ae0eadda51d156e836bbf93a1996cf93ea4507a5db4f",
+    "titung_nepali_asr_minimal_card_audit_sha256": "e0cb352702dfc92fb7ea47d49897b0a8ec2c542295677d864e5dfbfbfe43edec",
+    "titung_nepali_oov_benchmark_prose_card_audit_sha256": "5aea2cca9cf40bfdf8595f5beb5cf2e26f840401ae9d3721059ccb5e2e3ed92e",
+    "titung_nepali_oov_targeted_tts_missing_card_audit_sha256": "6be3f8d8ccc6353b34d66a8efb941f73840c893b470509bf99d88da9e5d5f119",
+    "titung_nepali_tts_tagged_combined_minimal_card_audit_sha256": "5251dfc799174e9911ba01cd8516b04ff023ba704113ac2ccd6ca255ec80c0ed",
+    "titung_nepali_tts_tagged_feature_card_audit_sha256": "7e7258f2a5554479c2bca6b5a12bd27f642942d43f053013dc29b529163abad2",
+    "tonibirat_sagarmatha_v2_minimal_card_audit_sha256": "226d9d3847ef1a5156f074a96f3e7d5d1536f43c9c650484a92f772d63fd4d76",
+    "tonibirat_sagarmatha_v3_prose_card_audit_sha256": "7179478fbe459c934a7132ca2817595bdd639ca8bce5a177149a2df029a3e74c",
+    "voidash_nepali_asr_staging_prose_card_audit_sha256": "06ce6928a0b6ca652e741eb4a212ca15962ac36189cdbd2cd850198a38d17132",
+    "voidash_nepali_tts_clean_readvoice_prose_card_audit_sha256": "cc088fe6af1e1e65a443fafac09a20acabb2197c068c2183a70daa4266f54d37",
+    "voidash_nepali_tts_ready_codeswitch_prose_card_audit_sha256": "bb89ef925f67911b4e82bebd7509c15c0790f28e4ffb35e54256d665a168430c",
+    "wandererupak_nepali_asr_evaluation_minimal_card_audit_sha256": "3f91df61269c991e6d0a00ab713f63c862466f8d87a578da583fb957e0e61274"
+  },
+  "retrieval_ready_additive_sources": 0
+}

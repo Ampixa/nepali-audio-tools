@@ -1,0 +1,71 @@
+{
+  "sources": {
+    "amitpant7": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/amitpant7/nepali-speech-to-text",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/amitpant7/nepali-speech-to-text"
+    },
+    "bijay13_codeswitch": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/Bijay13/nepali-podcast-code-switch-asr-dataset",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/Bijay13/nepali-podcast-code-switch-asr-dataset"
+    },
+    "biplov_tts": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/biplov-thapa/nepali-tts-streamable",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/biplov-thapa/nepali-tts-streamable"
+    },
+    "indicvoices_r": {
+      "license": "CC-BY-4.0",
+      "rights_evidence_url": "https://huggingface.co/datasets/ai4bharat/indicvoices_r",
+      "rights_status": "research_only",
+      "source_url": "https://huggingface.co/datasets/ai4bharat/indicvoices_r"
+    },
+    "kshitiz": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/kshitizzzzzzz/Nepali_ASR_Data",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/kshitizzzzzzz/Nepali_ASR_Data"
+    },
+    "openslr43": {
+      "license": "CC-BY-SA-4.0",
+      "rights_evidence_url": "https://www.openslr.org/43/",
+      "rights_status": "redistributable",
+      "source_url": "https://www.openslr.org/43/"
+    },
+    "openslr54": {
+      "license": "CC-BY-SA-4.0",
+      "rights_evidence_url": "https://openslr.org/54/",
+      "rights_status": "redistributable",
+      "source_url": "https://openslr.org/54/"
+    },
+    "pujanpaudel": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/pujanpaudel/nepali_speech_to_text",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/pujanpaudel/nepali_speech_to_text"
+    },
+    "shunyalabs": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/shunyalabs/nepali-speech-dataset",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/shunyalabs/nepali-speech-dataset"
+    },
+    "youtube": {
+      "license": null,
+      "rights_evidence_url": null,
+      "rights_status": "permission_required",
+      "source_url": null
+    },
+    "youtube_chirp2": {
+      "license": null,
+      "rights_evidence_url": null,
+      "rights_status": "permission_required",
+      "source_url": null
+    }
+  },
+  "version": "queryable_source_policy_v2"
+}

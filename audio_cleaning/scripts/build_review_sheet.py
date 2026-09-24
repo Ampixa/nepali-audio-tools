@@ -40,7 +40,7 @@ def build_rows(manifest: Path, qc_path: Path, output: Path) -> list[dict]:
             {
                 "id": row.get("id"),
                 "video_id": row.get("video_id"),
-                "audio": rel(row.get("audio_filepath", ""), base),
+                "audio": rel(row.get("review_audio_file") or row.get("audio_filepath", ""), base),
                 "text": row.get("text", ""),
                 "duration": row.get("duration_sec"),
                 "title": row.get("title") or "",

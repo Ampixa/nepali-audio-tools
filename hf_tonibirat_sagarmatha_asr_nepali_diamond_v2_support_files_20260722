@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 520,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/support_files_summary.json",
+    "--job",
+    "hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_support_files_20260722",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:04:43.656029+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "cbd9dfdfd8764665a71637545b1eb2beca14853ac38934105a833dfaf0240d6f",
+  "job_id": "hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_support_files_20260722",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "132698b57732903671b90aed95b6552a4251db39b1e6dcac8d569910405caea8",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/support_files",
+  "pid": 35670,
+  "repo_id": "tonibirat/Sagarmatha-ASR-Nepali-Diamond-V2",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "f5b4fa2bcf84b83257e6d5f6690b2469afbbfd7f",
+  "selected_bytes": 520,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:04:42.497460+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_tonibirat_sagarmatha_asr_nepali_diamond_v2_20260722/support_files_summary.json",
+  "summary_sha256": "b8b42757c49c2fbc889a66734b4d79003e36bdff0dde7c7ea0d39315de8a71bd",
+  "updated_at": "2026-07-21T23:04:43.656027+00:00"
+}

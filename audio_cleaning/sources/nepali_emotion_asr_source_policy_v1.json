@@ -1,0 +1,264 @@
+{
+  "version": "nepali_emotion_asr_source_policy_v1",
+  "parent_policy": {
+    "path": "audio_cleaning/sources/queryable_source_policy_v7.json",
+    "version": "queryable_source_policy_v7",
+    "sha256": "d995590cc2c1c8f675a074927d8a3471f1ec3b8cf54a6be9fd6a6e505dd4822b"
+  },
+  "policy_mode": "fail_closed",
+  "capability_fields": [
+    "training_permitted_research",
+    "training_permitted_production",
+    "emotion_processing_permitted",
+    "model_distribution_permitted",
+    "data_redistribution_permitted"
+  ],
+  "mapping_rules": {
+    "redistributable": {
+      "program_rights_tier": "redistributable",
+      "training_permitted_research": true,
+      "training_permitted_production": true,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": true,
+      "rule": "Preserve the parent redistributable status. Copyright evidence permits the ASR training lanes and data redistribution subject to the parent license, but does not by itself establish participant permission for affect processing or a reviewed conclusion for trained-model distribution."
+    },
+    "research_only": {
+      "program_rights_tier": "research_only",
+      "training_permitted_research": true,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false,
+      "rule": "Research ASR training only. No production training, emotion processing, model distribution, or data redistribution is authorized by this overlay."
+    },
+    "permission_required": {
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false,
+      "rule": "Blocked until source-specific executed permission and reviewed evidence are pinned in a later revision. Do not relabel as permissioned_private."
+    },
+    "unknown_do_not_train": {
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false,
+      "rule": "Excluded because the parent evidence does not establish training permission."
+    }
+  },
+  "global_rules": {
+    "public_availability_is_permission": false,
+    "missing_source_is_excluded": true,
+    "missing_capability_is_false": true,
+    "parent_hash_mismatch_is_fatal": true,
+    "emotion_processing_requires_explicit_source_evidence": true,
+    "model_distribution_requires_explicit_review": true,
+    "publication_requires_program_tier": "redistributable",
+    "publication_requires_data_redistribution_permitted": true
+  },
+  "sources": {
+    "aadarsh17_nepali_asr_public": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "amitpant7": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "bijay13_codeswitch": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "biplov_tts": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "commissioned_nepali_recordings": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "common_voice_ne_np": {
+      "source_rights_status": "research_only",
+      "program_rights_tier": "research_only",
+      "training_permitted_research": true,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "defined_ai_nepali_call_center": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "google_fleurs_ne_np": {
+      "source_rights_status": "redistributable",
+      "program_rights_tier": "redistributable",
+      "training_permitted_research": true,
+      "training_permitted_production": true,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": true
+    },
+    "indicvoices_r": {
+      "source_rights_status": "research_only",
+      "program_rights_tier": "research_only",
+      "training_permitted_research": true,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "infobay_call_center_full": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "kshitiz": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "ldcil_nepali_sentence_aligned": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "openslr143": {
+      "source_rights_status": "research_only",
+      "program_rights_tier": "research_only",
+      "training_permitted_research": true,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "openslr43": {
+      "source_rights_status": "redistributable",
+      "program_rights_tier": "redistributable",
+      "training_permitted_research": true,
+      "training_permitted_production": true,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": true
+    },
+    "openslr54": {
+      "source_rights_status": "redistributable",
+      "program_rights_tier": "redistributable",
+      "training_permitted_research": true,
+      "training_permitted_production": true,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": true
+    },
+    "pangeanic_nepali_multilingual_speech": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "pujanpaudel": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "rasa_nepali": {
+      "source_rights_status": "redistributable",
+      "program_rights_tier": "redistributable",
+      "training_permitted_research": true,
+      "training_permitted_production": true,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": true
+    },
+    "shunyalabs": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "voidash_nepali_speech_corpus_v4": {
+      "source_rights_status": "unknown_do_not_train",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "youtube": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    },
+    "youtube_chirp2": {
+      "source_rights_status": "permission_required",
+      "program_rights_tier": "excluded",
+      "training_permitted_research": false,
+      "training_permitted_production": false,
+      "emotion_processing_permitted": false,
+      "model_distribution_permitted": false,
+      "data_redistribution_permitted": false
+    }
+  }
+}

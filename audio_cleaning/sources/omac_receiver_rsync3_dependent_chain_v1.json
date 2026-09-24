@@ -1,0 +1,40 @@
+{
+  "contract_version": "remote_named_dependent_chain_v1",
+  "controller_id": "k2_to_omac_controller_receiver_rsync3_20260724T003330Z",
+  "dependents": [
+    {
+      "job_id": "omac_post_transfer_audits_receiver_rsync3_20260724T003330Z",
+      "phase": "transfer",
+      "process_role": "post_transfer_audit",
+      "upstream_job_id": null
+    },
+    {
+      "job_id": "omac_queryable_reproduction_audit_receiver_rsync3_20260724T003330Z",
+      "phase": "upstream",
+      "process_role": "queryable_reproduction_audit",
+      "upstream_job_id": "omac_post_transfer_audits_receiver_rsync3_20260724T003330Z"
+    },
+    {
+      "job_id": "omac_indicvoices_ast_pilot_receiver_rsync3_20260724T003330Z",
+      "phase": "upstream",
+      "process_role": "indicvoices_ast_pilot",
+      "upstream_job_id": "omac_queryable_reproduction_audit_receiver_rsync3_20260724T003330Z"
+    },
+    {
+      "job_id": "omac_indicvoices_fingerprint_audit_receiver_rsync3_20260724T003330Z",
+      "phase": "upstream",
+      "process_role": "indicvoices_fingerprint_audit",
+      "upstream_job_id": "omac_indicvoices_ast_pilot_receiver_rsync3_20260724T003330Z"
+    },
+    {
+      "job_id": "omac_indicvoices_ast_full_quality_receiver_rsync3_20260724T003330Z",
+      "phase": "upstream",
+      "process_role": "indicvoices_ast_full_quality",
+      "upstream_job_id": "omac_indicvoices_fingerprint_audit_receiver_rsync3_20260724T003330Z"
+    }
+  ],
+  "candidate_audio_hours": 0.0,
+  "counted_hours": 0.0,
+  "final_accepted_hours": 0.0,
+  "counting_rule": "This contract names the current guarded OMAC receiver chain only and grants no transfer completion or accepted corpus hours."
+}

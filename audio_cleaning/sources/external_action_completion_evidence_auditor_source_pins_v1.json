@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "external_action_completion_evidence_auditor": {
+      "sha256": "cc195d4cd4bf95db35f50aa1034bdfbeb40f59fd70a7e5fc815b9cc6b84851d1"
+    },
+    "external_action_queue_auditor": {
+      "sha256": "ba225929a46f50ab0409bf3dc0aa533be697ee6fc9036b55fb22c574df5014c3"
+    }
+  },
+  "version": "external_action_completion_evidence_auditor_source_pins_v1"
+}

@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "external_action_completion_evidence_auditor": {
+      "sha256": "cc195d4cd4bf95db35f50aa1034bdfbeb40f59fd70a7e5fc815b9cc6b84851d1"
+    },
+    "external_action_completion_evidence_builder": {
+      "sha256": "e7d9ca5ec1b9c7194d587f944f3a5208f43c6ef6ada429f772fa66387cd850e6"
+    },
+    "external_action_completion_evidence_packet_auditor": {
+      "sha256": "2dfb9b71d4daf4895d1b6ba6e523d439e8c54180d748aa26d6fec35710dcfddb"
+    },
+    "external_action_completion_evidence_packet_builder": {
+      "sha256": "fe3f40fa3fa37be0937f640416a9fc788ad42be7b5b63906010b7eb607c93673"
+    },
+    "external_action_queue_auditor": {
+      "sha256": "ba225929a46f50ab0409bf3dc0aa533be697ee6fc9036b55fb22c574df5014c3"
+    },
+    "external_action_queue_revision_auditor": {
+      "sha256": "4a3abc647b380d7e170e280247f081a461537ce8e43da4d6d856c1e1bd178db2"
+    }
+  },
+  "version": "external_action_completion_evidence_packet_auditor_source_pins_v1"
+}

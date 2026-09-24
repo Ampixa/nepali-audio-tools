@@ -8,6 +8,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from host_safety import require_heavy_worker
+
 
 @dataclass
 class Turn:
@@ -191,7 +196,7 @@ def main() -> None:
         action="append",
         default=["HF_TOKEN", "HUGGINGFACE_TOKEN", "HUGGING_FACE_HUB_TOKEN"],
     )
-    parser.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"])
+    parser.add_argument("--device", required=True, choices=["cuda", "mps", "cpu"])
     parser.add_argument("--num-speakers", type=int)
     parser.add_argument("--min-speakers", type=int)
     parser.add_argument("--max-speakers", type=int)
@@ -210,6 +215,8 @@ def main() -> None:
     )
     parser.add_argument("--text", default="", help="Optional placeholder text for every manifest row.")
     args = parser.parse_args()
+
+    require_heavy_worker("pyannote cleaned-audio diarization")
 
     load_env_file(args.env_file)
     token = resolve_token(args.token, args.token_env)

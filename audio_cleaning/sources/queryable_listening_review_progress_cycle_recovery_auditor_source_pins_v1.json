@@ -1,0 +1,38 @@
+{
+  "sources": {
+    "assignment_builder": {
+      "sha256": "322e61936c9a3aa168b0ac68eecdc0cac71eb0e48dbd61c7ca637f7cce766068"
+    },
+    "chain_auditor": {
+      "sha256": "e67155292d7727fce36c8e48e05dce7f2ae1bfcfd4287b9ffc7af94aa4806aec"
+    },
+    "continuity_auditor": {
+      "sha256": "9db575ab9c5eb66222aaa6a7edb152b1987c60658e1f8253bb977bbb3d7204b8"
+    },
+    "export_registry_builder": {
+      "sha256": "72b77ce05bb0891791a21e095784fcc15188f7863748c511e6915db02245b42c"
+    },
+    "handoff_auditor": {
+      "sha256": "4f3563dbddcf3e24f1d26c7b8ed09dd98b6edf76746ff423cd72cc3453cd5bbe"
+    },
+    "manifest_builder": {
+      "sha256": "8775924cdcad0399bc8feb61b306087acb31b6c3f9646bf7f64402d8e01081ab"
+    },
+    "progress_auditor": {
+      "sha256": "3936c54f48bd2760bc5828bcf5e81135888980f72adb12a752bce6c722b91ec3"
+    },
+    "progress_cycle_runner": {
+      "sha256": "f2fb5047fc117573e60b6e66135f4e53d9c946a8f8b592f49926e4d3a77b1486"
+    },
+    "recovery_auditor": {
+      "sha256": "1e08f403391820cca430e3e5aa7a8a7eba1e608a0b6b8126e96b233a1daaf4bc"
+    },
+    "review_assembler": {
+      "sha256": "d86e7b96f9ca4af6dd4ce99dd71f511fa0b5fc9d71b23e5df36a53471ec4818e"
+    },
+    "review_ui_registry_builder": {
+      "sha256": "6910e0c44cab922acd02b610a3a4f3485dcdf1e25a622c20defb8feed641b9b9"
+    }
+  },
+  "version": "queryable_listening_review_progress_cycle_recovery_auditor_source_pins_v1"
+}

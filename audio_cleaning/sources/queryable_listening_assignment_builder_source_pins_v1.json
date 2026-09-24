@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "builder": {
+      "sha256": "322e61936c9a3aa168b0ac68eecdc0cac71eb0e48dbd61c7ca637f7cce766068"
+    },
+    "packaging_summary_reader": {
+      "sha256": "6a4e84e81249d9ee7137e570d31cdff122bbadff1735a79be5711c758c32c494"
+    }
+  },
+  "version": "queryable_listening_assignment_builder_source_pins_v1"
+}

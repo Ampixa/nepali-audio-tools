@@ -1,0 +1,40 @@
+{
+  "counted_hours": 0.0,
+  "counting_rule": "Acquisition leads, vendor claims, samples, and unsigned license proposals count zero. Count only delivered rows that pass rights, provenance, audio, transcript, speaker, quality, review, and deduplication contracts.",
+  "leads": [
+    {
+      "acquisition_status": "enterprise_license_and_manifest_required",
+      "candidate_hours": 0.0,
+      "claimed_nepali_hours_per_listing": 235410.0,
+      "combined_unique_claimed_hours": null,
+      "cross_listing_audio_identity_status": "unresolved",
+      "evidence_revisions": {
+        "dual_channel": "f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab",
+        "single_channel": "db67b02aea57583e2ac65bb8ad157b82f09d123e"
+      },
+      "evidence_urls": [
+        "https://huggingface.co/datasets/InfoBayAI/Nepali-Call-Center-Audio-Dataset-Single-Channel/tree/db67b02aea57583e2ac65bb8ad157b82f09d123e",
+        "https://huggingface.co/datasets/InfoBayAI/Nepali_Call_Center_Audio_Dataset_Dual_Channel/tree/f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab"
+      ],
+      "full_dataset_rights_status": "permission_required",
+      "lead_id": "infobay_nepali_call_center_full",
+      "next_action": "Request a no-audio manifest and full license/privacy diligence packet first. Do not order or retrieve a bulk payload until cross-listing identity, consent, transcript, speaker-depth, and clean-TTS yield can be evaluated from bounded evidence.",
+      "priority": "high_volume_low_tts_fit",
+      "repository_scope": "samples_only",
+      "sample_card_license": "CC-BY-4.0",
+      "source_card_sample_rate": 8000,
+      "tts_suitability_status": "unresolved_high_risk",
+      "vendor_diligence_requirements": [
+        "stable row IDs and durations for the complete Nepali inventory",
+        "single-versus-dual crosswalk and recording-level fingerprints",
+        "transcript availability, origin, language labels, and timing coverage",
+        "pseudonymous speaker or call-party IDs and per-speaker duration distribution",
+        "recording consent, procurement chain, PII handling, deletion, and withdrawal terms",
+        "training, derivative model, benchmark, redistribution, retention, and commercial-use rights",
+        "independent quality methodology and a stratified bounded evaluation sample",
+        "music, overlap, crosstalk, silence, clipping, and clean single-speaker yield estimates"
+      ]
+    }
+  ],
+  "version": "nepali_tts_acquisition_queue_v1"
+}

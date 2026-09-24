@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "auditor": {
+      "sha256": "4f3563dbddcf3e24f1d26c7b8ed09dd98b6edf76746ff423cd72cc3453cd5bbe"
+    },
+    "registry_builder": {
+      "sha256": "6910e0c44cab922acd02b610a3a4f3485dcdf1e25a622c20defb8feed641b9b9"
+    }
+  },
+  "version": "queryable_listening_review_handoff_auditor_source_pins_v1"
+}

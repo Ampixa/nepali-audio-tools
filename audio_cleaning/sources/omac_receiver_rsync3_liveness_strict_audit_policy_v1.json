@@ -1,0 +1,74 @@
+{
+  "policy_version": "omac_receiver_rsync3_liveness_strict_audit_policy_v1",
+  "expected_controller_id": "k2_to_omac_controller_receiver_rsync3_20260724T003330Z",
+  "expected_stale_running_records": 0,
+  "minimum_attempt_advance": 1,
+  "time_ceilings_sec": {
+    "max_observation_gap": 720000.0,
+    "max_current_activity_age": 14400.0,
+    "max_dependent_heartbeat_age": 900.0
+  },
+  "phase_transition": {
+    "before_phase": "v1",
+    "after_phase": "v2",
+    "before_manifest_sha256": "728d8656734ed1c5952328d740d786bc4da71babe1d083808722d55091eb7f84",
+    "after_manifest_sha256": "212b5d4218abc42fa52d944c0de51941c15a703df52d0d8debf3b357678c2a77"
+  },
+  "terminal_completion": {
+    "expected_final_phase": "v2",
+    "first_manifest_sha256": "728d8656734ed1c5952328d740d786bc4da71babe1d083808722d55091eb7f84",
+    "final_manifest_sha256": "212b5d4218abc42fa52d944c0de51941c15a703df52d0d8debf3b357678c2a77"
+  },
+  "dependent_chain_contract": {
+    "filename": "omac_receiver_rsync3_dependent_chain_v1.json",
+    "sha256": "bf7ede81a982f4cd65fdf5f63e46ca5a88071cc35776ed44de6c96b2781a64c1",
+    "contract_version": "remote_named_dependent_chain_v1",
+    "dependent_job_count": 5
+  },
+  "auditors": {
+    "same_worker_point_liveness": {
+      "filename": "audit_remote_named_job_liveness.py",
+      "sha256": "60ac22f3d63c89633b2839c754dccb9b4b6499ceefd1461d69b27e16f58993c8",
+      "audit_version": "remote_job_liveness_audit_v1",
+      "wrapper_version": "remote_named_job_liveness_wrapper_v1",
+      "base_auditor_filename": "audit_remote_job_liveness.py",
+      "base_auditor_sha256": "fda26c51f36d885605be12bb8e85548b76eb76edfa015724c0a1cb58a4479297",
+      "success_status": "verified_live_transfer_with_stale_superseded_records"
+    },
+    "same_worker_attempt_progress": {
+      "filename": "audit_remote_job_liveness_progress.py",
+      "sha256": "54963cf5d632cc4a23d7a194a91bcbfd5c05f1e25c39130cc47afebef073f12f",
+      "audit_version": "remote_job_liveness_progress_audit_v1",
+      "success_status": "verified_retry_progress_with_active_rsync"
+    },
+    "same_worker_same_attempt_continuity": {
+      "filename": "audit_remote_job_liveness_continuity.py",
+      "sha256": "5972af9bd006ecb73aef252cfb474c0c779d05d14dfbe00c0abcb9a80519fd84",
+      "audit_version": "remote_job_liveness_continuity_audit_v1",
+      "success_status": "verified_same_attempt_rsync_continuity"
+    },
+    "same_phase_retry_rollover": {
+      "filename": "audit_remote_job_liveness_rollover.py",
+      "sha256": "a2c8b996879f86e447ab1bd5a98e690e148719c3451285217377eb1c4df84032",
+      "audit_version": "remote_job_liveness_rollover_audit_v1",
+      "success_status": "verified_serialized_transfer_rollover"
+    },
+    "phase_transition": {
+      "filename": "audit_remote_job_liveness_phase_transition.py",
+      "sha256": "77d0486ef09963b4a001a999fb6cf9b1b134f4f18b8c7a7f3d5dcfba3cf04391",
+      "audit_version": "remote_job_liveness_phase_transition_audit_v1",
+      "success_status": "verified_serialized_transfer_phase_transition"
+    },
+    "terminal_transfer_completion": {
+      "filename": "audit_remote_job_liveness_completion.py",
+      "sha256": "ddc72dc91e37033085122e54a3c899256141434e32fa59df3ec6ddda5cd1bb03",
+      "audit_version": "remote_job_liveness_completion_audit_v1",
+      "success_status": "verified_serialized_transfer_completion"
+    }
+  },
+  "checkpoint_promotion_authorized": false,
+  "candidate_audio_hours": 0.0,
+  "counted_hours": 0.0,
+  "final_accepted_hours": 0.0,
+  "counting_rule": "This policy authorizes hash-pinned local liveness auditors only. It grants no remote action, transfer completion, checkpoint promotion, corpus acceptance, or accepted audio hours."
+}

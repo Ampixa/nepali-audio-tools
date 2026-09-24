@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 443,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/support_files_summary.json",
+    "--job",
+    "hf_maharjanabeeral_nepali_asr_dataset_mapped_support_files_20260722",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:05:32.529214+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "65c90c83202c50ffca7d2b2e9a1d47435c3db19a3cae58575164b44c711c3989",
+  "job_id": "hf_maharjanabeeral_nepali_asr_dataset_mapped_support_files_20260722",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "6b281049b335a3dadf82b78d3cf7b681f7ddec7e751f3c3dda34f9b535d31dba",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/support_files",
+  "pid": 37923,
+  "repo_id": "maharjanabeeral/nepali-asr-dataset-mapped",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "b65b30305c4f0b2912b7dd99a65c8643e9160b7a",
+  "selected_bytes": 443,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:05:28.622764+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_maharjanabeeral_nepali_asr_dataset_mapped_20260722/support_files_summary.json",
+  "summary_sha256": "2f4df667711f259ead1ae8c6b40fdd9ca148b33eed628c10416b89ab56ad4563",
+  "updated_at": "2026-07-21T23:05:32.529211+00:00"
+}

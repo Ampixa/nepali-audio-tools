@@ -1,0 +1,129 @@
+{
+  "counted_hours": 0.0,
+  "counting_rule": "Acquisition leads, vendor claims, samples, and unsigned license proposals count zero. Count only delivered rows that pass rights, provenance, audio, transcript, speaker, quality, review, and deduplication contracts.",
+  "cross_vendor_audio_identity_status": "unresolved_do_not_sum_claims",
+  "leads": [
+    {
+      "acquisition_status": "enterprise_license_and_manifest_required",
+      "candidate_hours": 0.0,
+      "claimed_hours": 235410.0,
+      "claimed_nepali_hours_per_listing": 235410.0,
+      "combined_unique_claimed_hours": null,
+      "cross_listing_audio_identity_status": "unresolved",
+      "evidence_revisions": {
+        "dual_channel": "f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab",
+        "single_channel": "db67b02aea57583e2ac65bb8ad157b82f09d123e"
+      },
+      "evidence_urls": [
+        "https://huggingface.co/datasets/InfoBayAI/Nepali-Call-Center-Audio-Dataset-Single-Channel/tree/db67b02aea57583e2ac65bb8ad157b82f09d123e",
+        "https://huggingface.co/datasets/InfoBayAI/Nepali_Call_Center_Audio_Dataset_Dual_Channel/tree/f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab"
+      ],
+      "full_dataset_rights_status": "permission_required",
+      "lead_id": "infobay_nepali_call_center_full",
+      "next_action": "Request a no-audio manifest and full license/privacy diligence packet first. Do not order or retrieve a bulk payload until cross-listing identity, consent, transcript, speaker-depth, and clean-TTS yield can be evaluated from bounded evidence.",
+      "priority": "high_volume_low_tts_fit",
+      "repository_scope": "samples_only",
+      "sample_card_license": "CC-BY-4.0",
+      "source_card_sample_rate": 8000,
+      "tts_suitability_status": "unresolved_high_risk",
+      "vendor_diligence_requirements": [
+        "stable row IDs and durations for the complete Nepali inventory",
+        "single-versus-dual crosswalk and recording-level fingerprints",
+        "transcript availability, origin, language labels, and timing coverage",
+        "pseudonymous speaker or call-party IDs and per-speaker duration distribution",
+        "recording consent, procurement chain, PII handling, deletion, and withdrawal terms",
+        "training, derivative model, benchmark, redistribution, retention, and commercial-use rights",
+        "independent quality methodology and a stratified bounded evaluation sample",
+        "music, overlap, crosstalk, silence, clipping, and clean single-speaker yield estimates"
+      ]
+    },
+    {
+      "acquisition_status": "quote_sample_manifest_and_dpa_required",
+      "candidate_hours": 0.0,
+      "claimed_hours": 117652.0,
+      "combined_unique_claimed_hours": null,
+      "cross_vendor_audio_identity_status": "unresolved",
+      "evidence_urls": [
+        "https://defined.ai/datasets/nepali-call-center-dataset"
+      ],
+      "full_dataset_rights_status": "permission_required",
+      "lead_id": "defined_ai_nepali_call_center",
+      "next_action": "Request a dataset-specific Exhibit A, quote, no-audio row manifest, consent/privacy chain, transcript quote, speaker/call-party depth distribution, and recording fingerprints before a bounded sample. The generic DLA permits commercial trained models but prohibits recognizable contributor outputs including recognizable TTS voices; require a written interpretation for the intended TTS architecture and a contributor-recognizability evaluation plan. Establish overlap with InfoBay before combining any claim.",
+      "priority": "high_volume_low_tts_fit",
+      "repository_scope": "marketplace_card_only",
+      "source_card_bit_depth": 16,
+      "source_card_sample_rate": 8000,
+      "transcript_status": "available_as_separate_service_not_included",
+      "tts_suitability_status": "unresolved_high_risk",
+      "vendor_diligence_requirements": [
+        "stable row IDs, durations, and recording timestamps for the complete Nepali inventory",
+        "recording-level fingerprints sufficient for InfoBay and prior-corpus overlap checks",
+        "included versus separately purchased transcript coverage and transcript provenance",
+        "pseudonymous call-party IDs and per-party clean single-speaker duration distribution",
+        "recording notice or consent, lawful basis, PII redaction, deletion, and withdrawal terms",
+        "training, derivative model, benchmark, retention, redistribution, and commercial-use rights",
+        "channel, overlap, crosstalk, noise, clipping, silence, and language-mixture distributions",
+        "a stratified bounded sample only after license and privacy review",
+        "a contract-approved test and threshold for prohibited recognizable contributor TTS outputs"
+      ]
+    },
+    {
+      "acquisition_status": "commercial_terms_delivery_and_overlap_audit_required",
+      "candidate_hours": 0.0,
+      "claimed_female_speakers": 187,
+      "claimed_hours": 43.073056,
+      "claimed_male_speakers": 159,
+      "claimed_segments": 21481,
+      "claimed_speakers": 346,
+      "combined_unique_claimed_hours": null,
+      "evidence_urls": [
+        "https://data.ldcil.org/nepali-sentence-aligned-corpus"
+      ],
+      "full_dataset_rights_status": "permission_required",
+      "lead_id": "ldcil_nepali_sentence_aligned",
+      "next_action": "Obtain written resource-specific clarification that model training, retained trained models, benchmark use, and intended model distribution are permitted. The generic undertaking allows internal/commercial derived products but does not name model training, prohibits data redistribution, includes content-removal obligations, and can require destruction of derivative works after breach. Only then request a no-audio manifest before purchase or retrieval.",
+      "priority": "high_speaker_diversity_low_volume",
+      "repository_scope": "catalogue_card_only",
+      "transcript_status": "claimed_phonetic_and_orthographic_annotations",
+      "tts_suitability_status": "promising_read_speech_pending_audit",
+      "vendor_diligence_requirements": [
+        "commercial undertaking and explicit model-training, derivative, benchmark, retention, and distribution rights",
+        "stable row, speaker, session, and prompt identifiers",
+        "prompt-text provenance, license, and attribution requirements",
+        "recording consent, participant privacy, deletion, and withdrawal terms",
+        "audio format, sample rate, channels, duration, and checksums",
+        "per-speaker duration distribution and self-reported gender evidence policy",
+        "no-audio manifest for exact text/source and later PCM deduplication",
+        "bounded quality and listening sample after terms review"
+      ]
+    },
+    {
+      "acquisition_status": "license_manifest_and_custom_collection_quote_required",
+      "candidate_hours": 0.0,
+      "claimed_hours": 23.0,
+      "combined_unique_claimed_hours": null,
+      "custom_collection_available": true,
+      "evidence_urls": [
+        "https://pangeanic.com/nepali-datasets-for-ai-training"
+      ],
+      "full_dataset_rights_status": "permission_required",
+      "lead_id": "pangeanic_nepali_multilingual_speech",
+      "next_action": "Request the off-the-shelf no-audio manifest and a separate quote for rights-cleared 48 kHz mono commissioned Nepali read speech aligned to the 385-speaker collection plan.",
+      "priority": "low_volume_plus_collection_vendor_lead",
+      "repository_scope": "vendor_page_only",
+      "transcript_status": "claimed_transcribed",
+      "tts_suitability_status": "unresolved_low_volume",
+      "vendor_diligence_requirements": [
+        "stable row, speaker, session, and prompt identifiers with durations and checksums",
+        "off-the-shelf and commissioned-data license terms kept separate",
+        "recording releases, compensation, withdrawal, deletion, privacy, and subcontractor chain",
+        "prompt-text provenance and rights",
+        "48 kHz 24-bit mono lossless masters for any commissioned collection",
+        "speaker-depth and female-speaker recruitment plan",
+        "quality, transcript, listening, and acceptance yield methodology",
+        "bounded pilot and stop gates before any production lot"
+      ]
+    }
+  ],
+  "version": "nepali_tts_acquisition_queue_v2"
+}

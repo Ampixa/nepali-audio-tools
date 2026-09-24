@@ -1,0 +1,17 @@
+{
+  "sources": {
+    "external_action_completion_evidence_auditor": {
+      "sha256": "cc195d4cd4bf95db35f50aa1034bdfbeb40f59fd70a7e5fc815b9cc6b84851d1"
+    },
+    "external_action_completion_input_packet_builder": {
+      "sha256": "3ddb42da03ee91ef61971296aa3347cfddcd7bf1d60d62368012cda75182c754"
+    },
+    "external_action_completion_input_template_builder": {
+      "sha256": "2cbf3d45a58315084c3b869a5cba78f14b5c6a3771d25ae3469e576aa45b5cba"
+    },
+    "external_action_queue_auditor": {
+      "sha256": "ba225929a46f50ab0409bf3dc0aa533be697ee6fc9036b55fb22c574df5014c3"
+    }
+  },
+  "version": "external_action_completion_input_packet_builder_source_pins_v1"
+}

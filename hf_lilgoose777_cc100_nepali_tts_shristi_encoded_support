@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 445,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/support_files_summary.json",
+    "--job",
+    "hf_lilgoose777_cc100_nepali_tts_shristi_encoded_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:49:26.370601+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "bcc5bddccdf515dece366d491817a2b777f47fbd17c49c2efa2f201a08910bb6",
+  "job_id": "hf_lilgoose777_cc100_nepali_tts_shristi_encoded_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "9504a4909c6eb2d54963f83ef9e84bc9773bbef27cc1014f4f64ab6497160ad3",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/support_files",
+  "pid": 41426,
+  "repo_id": "lilgoose777/cc100-nepali-tts-shristi-encoded",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "bd017ad07dc240ae68d6ecfdd72553f0bf6ff960",
+  "selected_bytes": 445,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:49:20.893272+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_cc100_nepali_tts_shristi_encoded_20260722/support_files_summary.json",
+  "summary_sha256": "1f2ed4d864e0ae6fa99401d2d857b5e7656d84a1564ce4d6e3d3a05617bf023a",
+  "updated_at": "2026-07-21T23:49:26.370593+00:00"
+}

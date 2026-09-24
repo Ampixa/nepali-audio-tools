@@ -1,0 +1,22 @@
+{
+  "version": "commissioned_prompt_review_v1",
+  "language": "ne-NP",
+  "scope": "commissioned_recording_prompt_preflight",
+  "review_environment": {
+    "machine_prefill_permitted": false,
+    "source_and_rights_evidence_visible": true,
+    "independent_human_decision_required": true
+  },
+  "reviewer_requirements": {
+    "nepali_comprehension_required": true,
+    "stable_pseudonymous_reviewer_id_required": true,
+    "timezone_aware_review_timestamp_required": true
+  },
+  "labels": {
+    "text_language_review_status": "The text is coherent Nepali in the declared language and suitable for natural reading.",
+    "pii_review_status": "The text contains no personal data or identifying private information.",
+    "content_safety_review_status": "The text satisfies the approved commissioned-recording content policy."
+  },
+  "decision_rule": "All three statuses must be human_pass. Any uncertainty remains unresolved and cannot be assigned for recording.",
+  "counting_rule": "A prompt review pass is necessary only for recording assignment and never counts as recorded or final-accepted audio."
+}

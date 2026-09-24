@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 952,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/support_files_summary.json",
+    "--job",
+    "hf_titung_nepali_tts_tagged_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:49:27.532303+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "342a3ce98f105bc690edce78223a4fdf9b880301a1ef1727a2da1178268ac36e",
+  "job_id": "hf_titung_nepali_tts_tagged_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "a101359bce4f796ede605045951e058f0cda47158b86a79f2b2c922c84bd2722",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/support_files",
+  "pid": 41708,
+  "repo_id": "Titung/nepali-tts-tagged",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "981b45c0d177f37c8775dcc3c4b2dc69ab84888a",
+  "selected_bytes": 952,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:49:26.526833+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_titung_nepali_tts_tagged_20260722/support_files_summary.json",
+  "summary_sha256": "68baa4d40365144a979abdd9ea20f07426b2be26c7238138eb01c47a759b34b8",
+  "updated_at": "2026-07-21T23:49:27.532298+00:00"
+}

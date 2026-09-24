@@ -1,0 +1,60 @@
+{
+  "allowed_inventory_problems": [
+    "readme_missing_or_duplicated"
+  ],
+  "bytes": 75254,
+  "collection": "files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/inventory.json",
+    "--collection",
+    "files",
+    "--source-path",
+    "data/ratings.csv",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/payload",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/payload_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/payload_summary.json",
+    "--job",
+    "hf_oshara_nepali_tts_mos_results_payload",
+    "--allow-inventory-problem",
+    "readme_missing_or_duplicated",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:49:52.883803+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/inventory.json",
+  "inventory_problems": [
+    "readme_missing_or_duplicated"
+  ],
+  "inventory_sha256": "6bec3703cf11f816a7b7968b56d3ece12728ff1a72d02047afedef956ec0dab5",
+  "job_id": "hf_oshara_nepali_tts_mos_results_payload",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/payload_manifest.jsonl",
+  "manifest_sha256": "f8f2c0934581d3002122cc0e4e673c52bb255918d917074f655636a2c924575d",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/payload",
+  "pid": 42851,
+  "repo_id": "Oshara/nepali-tts-mos-results",
+  "retry_counts": {
+    "data/ratings.csv": 1
+  },
+  "revision": "fa780e9ef05dd534da50bcfadc93585b95990730",
+  "selected_bytes": 75254,
+  "selected_source_paths": [
+    "data/ratings.csv"
+  ],
+  "started_at": "2026-07-21T23:49:52.000601+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_oshara_nepali_tts_mos_results_20260722/payload_summary.json",
+  "summary_sha256": "c986e52d65f93038c95a4b3b57a3e362d19fa050c78a93943f32eba7b058d3d8",
+  "updated_at": "2026-07-21T23:49:52.883794+00:00"
+}

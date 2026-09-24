@@ -1,0 +1,11 @@
+# Relative to /Volumes/T9/asr_work on k2.
+# First authoritative transfer tranche for the 10,000-hour program.
+nepali_tts_3000h_20260715/
+ai4bharat_indicvoices_r_nepali_20260613/
+tts_audio_unique_prefinal_package_20260614/
+queryable_datasets/
+openslr54_extracted/
+public_materialized_enriched_20260615/
+tts_ready_acoustic_20260615/
+tts_silver_enriched_20260615/
+unique_promotion_enriched_20260615/

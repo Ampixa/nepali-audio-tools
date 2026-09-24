@@ -1,0 +1,108 @@
+{
+  "counted_hours": 0.0,
+  "counting_rule": "A repository license tag is discovery evidence only. No hours count until original recording rights, provenance, transcript, quality, speaker, and deduplication contracts pass.",
+  "decisions": [
+    {
+      "decision": "hold_original_recording_provenance_missing",
+      "declared_license": "apache-2.0",
+      "reason": "The pinned card describes fields and row counts but does not identify the recording source or recording-rights evidence.",
+      "repo_id": "Bibek1129/nepali-number-speech-to-text",
+      "revision": "c4f54caecc3fc1e43d91fed7bb377b91de7c5e4f"
+    },
+    {
+      "canonical_source": "https://www.openslr.org/43/",
+      "decision": "derivative_no_additive_hours",
+      "declared_license": "cc-by-sa-4.0",
+      "reason": "The pinned card identifies this repository as a 22.05 kHz resample of OpenSLR43. Audit and count the authoritative 48 kHz source once.",
+      "repo_id": "Firoj112/nepali_openslr43_tts_22050",
+      "revision": "87e6e6386835e7ef8af67f5e1fed5122dca9a78e"
+    },
+    {
+      "decision": "hold_gated_card_unavailable",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned unauthenticated card request returned HTTP 401. No source-level provenance or access approval was available on omac.",
+      "repo_id": "InfoBayAI/Nepali-Call-Center-Audio-Dataset-Single-Channel",
+      "revision": "db67b02aea57583e2ac65bb8ad157b82f09d123e"
+    },
+    {
+      "decision": "hold_gated_card_unavailable",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned unauthenticated card request returned HTTP 401. No source-level provenance or access approval was available on omac.",
+      "repo_id": "InfoBayAI/Nepali_Call_Center_Audio_Dataset_Dual_Channel",
+      "revision": "f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab"
+    },
+    {
+      "decision": "reject_unknown_license_and_provenance",
+      "declared_license": "unknown",
+      "reason": "The pinned card contains only an unknown-license tag.",
+      "repo_id": "SonishMaharjan/asr_nepali_0",
+      "revision": "92c8a840a96b9ea45cb745d4204e636e716f0682"
+    },
+    {
+      "decision": "hold_existing_v6_original_provenance_missing",
+      "declared_license": "apache-2.0",
+      "reason": "The pinned card has no original recording provenance. The repository is already represented in frozen v6 and is not a new additive pool.",
+      "repo_id": "biplov-thapa/nepali-tts-streamable",
+      "revision": "adf78318bb6287e802950dd3c1840f9c7dc589c5"
+    },
+    {
+      "decision": "hold_existing_v6_original_provenance_missing",
+      "declared_license": "mit",
+      "reason": "The pinned card has no original recording provenance. The repository is already represented in frozen v6 and is not a new additive pool.",
+      "repo_id": "kshitizzzzzzz/Nepali_ASR_Data",
+      "revision": "6ab2b52eb9c37f4668b2681072e92c51dfa3960d"
+    },
+    {
+      "decision": "hold_asr_original_recording_provenance_missing",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned card describes 93 translated ASR samples but does not identify the original recording source or recording-rights evidence.",
+      "repo_id": "lilgoose777/nepali-english-speech-data",
+      "revision": "6bdb929e27d8e2a34d208e66ddb4901862a92eb8"
+    },
+    {
+      "decision": "hold_asr_original_recording_provenance_missing",
+      "declared_license": "cc-by-4.0",
+      "reason": "The pinned card describes 1,062 translated ASR samples but does not identify the original recording source or recording-rights evidence.",
+      "repo_id": "lilgoose777/nepali_speech_english_translation_shuffle_dataset",
+      "revision": "11854856d16300bd6aee28bc929e270dabb09d27"
+    },
+    {
+      "decision": "hold_existing_v6_mixed_source_rights",
+      "declared_license": "mit",
+      "reason": "The pinned card identifies a mixture of Common Voice, FLEURS, OpenSLR43, OpenSLR143, parliament audio, and public web material. Each upstream license and overlap must be resolved separately; the repository is already represented in frozen v6.",
+      "repo_id": "pujanpaudel/nepali_speech_to_text",
+      "revision": "1bb301b5b39f7a36c1a4b8985ca5f491037a1df4"
+    },
+    {
+      "decision": "reject_unknown_license_and_provenance",
+      "declared_license": "unknown",
+      "reason": "The pinned card contains only an unknown-license tag.",
+      "repo_id": "sansskri/nepali_asr_data",
+      "revision": "67ec947b4b9ec4a38afafa596be3557fa0880417"
+    },
+    {
+      "canonical_source": "https://www.openslr.org/54/",
+      "decision": "derivative_no_additive_hours",
+      "declared_license": "cc-by-sa-4.0",
+      "reason": "The pinned card identifies this as a VAD-cleaned OpenSLR54 derivative. OpenSLR54 is already represented in frozen v6 and must be counted once.",
+      "repo_id": "spktsagar/openslr-nepali-asr-cleaned",
+      "revision": "16bedcf0406fbe05d3948dd4519afc0644960ab1"
+    },
+    {
+      "decision": "hold_original_recording_rights_missing",
+      "declared_license": "cc-by-sa-4.0",
+      "reason": "The pinned card lists podcasts, news, parliament, and storytelling as source classes but provides no original item URLs or rightsholder permission evidence. Machine-generated Azure transcripts do not resolve recording rights.",
+      "repo_id": "tonibirat/nepali-asr-benchmark-50gb",
+      "revision": "50c3ffa2682752642c843bd5d7309205e9946bed"
+    }
+  ],
+  "evidence": {
+    "card_fetch_summary_sha256": "90be641bb5948a56b552bd3ef10671e9a9aa7cc9badeed6b6add531551cfb3c5",
+    "inventory_sha256": "504b6f88b1d63d5300f902ef38bb445f3cddddb5f6688f44f3f72b11ad067045",
+    "inventory_summary_sha256": "542f328a47cd77f98e67871160fd0f802fe5a28d6ee6feafefe40a59d2610d56"
+  },
+  "licensed_tag_repository_bytes": 30489130165,
+  "licensed_tag_sources": 13,
+  "retrieval_ready_additive_sources": 0,
+  "version": "hf_nepali_audio_source_triage_v1"
+}

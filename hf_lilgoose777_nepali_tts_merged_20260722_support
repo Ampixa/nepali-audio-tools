@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 436,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/support_files_summary.json",
+    "--job",
+    "hf_lilgoose777_nepali_tts_merged_20260722_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:20:55.681572+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "b8b3588f82a71f477e0712558db86373715518a711b2eba2f1899164c88b9287",
+  "job_id": "hf_lilgoose777_nepali_tts_merged_20260722_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "38d81213c400f586dec5c930d2ca854d87a19597cde0f224ff097ef542f081f5",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/support_files",
+  "pid": 13371,
+  "repo_id": "lilgoose777/nepali-tts-merged",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "703faa5387b2c3ae7ab00824b0a6bd255ac83adb",
+  "selected_bytes": 436,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:20:54.811458+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_lilgoose777_nepali_tts_merged_20260722/support_files_summary.json",
+  "summary_sha256": "be89a5a6e32669cd226073ffd339adb041234e979082a77bd14e25772f1e19f0",
+  "updated_at": "2026-07-21T23:20:55.681570+00:00"
+}

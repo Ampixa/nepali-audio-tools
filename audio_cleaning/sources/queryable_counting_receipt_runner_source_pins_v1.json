@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "contract_auditor": {
+      "sha256": "2d2a6a8bafd77a93d4361564ae78df7eb1f42e98c6f5212250256b3aef340424"
+    },
+    "listening_auditor": {
+      "sha256": "14c17783ed04b58c8d641fab5d82ba37f16d60888b3ffd7b8e5d56ff09584d34"
+    },
+    "object_auditor": {
+      "sha256": "4b99caf4a0521f9087ec513389a2274c5c8271241c7c9db27ecb3326012f82ea"
+    },
+    "packaging_auditor": {
+      "sha256": "4c64ab71c48b10eeaabd2a75fc78c5e2466643650b5f7b8a9f8ab75bba178f28"
+    },
+    "publisher": {
+      "sha256": "d14355ed3a29a9222151d3437040f99c0633367b6d98741c20d35e5e3fdac3fd"
+    },
+    "receipt_auditor": {
+      "sha256": "b3f7671f9998889ff7e6dac12a78d36714b75437bb31a95857c9db9d24f4c97a"
+    },
+    "runner": {
+      "sha256": "6a4e84e81249d9ee7137e570d31cdff122bbadff1735a79be5711c758c32c494"
+    }
+  },
+  "version": "queryable_counting_receipt_runner_source_pins_v1"
+}

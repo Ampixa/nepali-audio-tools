@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "object_auditor": {
+      "sha256": "4b99caf4a0521f9087ec513389a2274c5c8271241c7c9db27ecb3326012f82ea"
+    },
+    "object_ledger_builder": {
+      "sha256": "ba4d45bc6c437ddf37530be465db9ae90abab2bdb8a3e134f4c79b2abc7a41a5"
+    },
+    "packaging_auditor": {
+      "sha256": "4c64ab71c48b10eeaabd2a75fc78c5e2466643650b5f7b8a9f8ab75bba178f28"
+    },
+    "runner": {
+      "sha256": "a4e1927d8faf5f7b2eb4884d7a7babcc784036287e62690f75b6c624512cade9"
+    },
+    "source_map_builder": {
+      "sha256": "0111191d3aab6eab305d361eb90a4a666ee5a71ab292c038dbded23ac5ef916f"
+    },
+    "stager": {
+      "sha256": "715d665a2cbe459e8efa6676e3b52c3d082f1afb214885eef58d18c9ff704ccb"
+    }
+  },
+  "version": "queryable_audio_packaging_runner_source_pins_v1"
+}

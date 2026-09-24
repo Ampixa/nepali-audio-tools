@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 517,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/support_files_summary.json",
+    "--job",
+    "hf_wandererupak_nepali_asr_evaluation_data_20260722_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:20:57.348746+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "276a2f899a70348295609a1548a1f45d26479828c31c25ce6afccfa4dac409e0",
+  "job_id": "hf_wandererupak_nepali_asr_evaluation_data_20260722_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "071846ca03b94476e0fbe81c2cc8b1cfcf68b761b0421e40439ad96c0699ab37",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/support_files",
+  "pid": 13463,
+  "repo_id": "wandererupak/nepali_asr_evaluation_data",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "c3462bbea336449c14e90d892d446aafdbc37c28",
+  "selected_bytes": 517,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:20:56.397715+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_wandererupak_nepali_asr_evaluation_data_20260722/support_files_summary.json",
+  "summary_sha256": "f21bbab72fe4a4846ee636141f2b15daea8e396071698102264c43a93dba560c",
+  "updated_at": "2026-07-21T23:20:57.348735+00:00"
+}

@@ -1,0 +1,46 @@
+{
+  "version": "nepali_clean_tts_listening_v1",
+  "language": "ne-NP",
+  "scope": "queryable_clean_tts_candidates",
+  "review_environment": {
+    "listen_to_entire_clip": true,
+    "playback_speed": 1.0,
+    "playback_device": "headphones_or_full_range_speakers",
+    "machine_prefill_permitted": false,
+    "transcript_visible": true
+  },
+  "reviewer_requirements": {
+    "nepali_comprehension_required": true,
+    "stable_pseudonymous_reviewer_id_required": true,
+    "timezone_aware_review_timestamp_required": true,
+    "independent_decision_required": true
+  },
+  "labels": {
+    "label_audio_clean": {
+      "pass": "No material noise, music, clipping, dropouts, reverberation, or processing artifact for clean TTS use.",
+      "fail": "A material acoustic defect is audible.",
+      "review": "The reviewer cannot make a reliable binary decision."
+    },
+    "label_text_match": {
+      "pass": "The visible transcript matches the complete spoken content, apart from immaterial orthographic variation.",
+      "fail": "Words are missing, added, substituted, reordered, or assigned to the wrong clip.",
+      "review": "The reviewer cannot make a reliable binary decision."
+    },
+    "label_single_speaker": {
+      "pass": "Exactly one target speaker is audible and no other intelligible speaker intrudes.",
+      "fail": "More than one speaker is audible or speaker attribution is uncertain.",
+      "review": "The reviewer cannot make a reliable binary decision."
+    },
+    "label_speaker_suitable_tts": {
+      "pass": "Delivery, intelligibility, and vocal condition are suitable for the intended clean-TTS corpus.",
+      "fail": "The voice or delivery is not suitable for the intended clean-TTS corpus.",
+      "review": "The reviewer cannot make a reliable binary decision."
+    }
+  },
+  "decision_rule": {
+    "human_pass": "Every required label, including TTS suitability when collected, is pass.",
+    "human_reject": "At least one required or collected label is fail.",
+    "non_decisive": "Any blank or review label remains unresolved and cannot enter the provenance ledger."
+  },
+  "counting_rule": "A protocol-conforming human decision is necessary but not sufficient for final acceptance. All rights, provenance, transcript, speaker, quality, fingerprint, object, dedupe, publisher, and benchmark gates remain independent."
+}

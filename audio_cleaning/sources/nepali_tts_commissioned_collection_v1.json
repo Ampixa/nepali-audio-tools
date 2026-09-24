@@ -1,0 +1,112 @@
+{
+  "acceptance_target_hours": 10000.0,
+  "cohorts": [
+    {
+      "accepted_hours_per_speaker": 75.0,
+      "accepted_hours_total": 1500.0,
+      "cohort": "anchor",
+      "female_speaker_target": 10,
+      "gross_hours_per_speaker": 93.75,
+      "gross_hours_total": 1875.0,
+      "speaker_target": 20
+    },
+    {
+      "accepted_hours_per_speaker": 35.0,
+      "accepted_hours_total": 2800.0,
+      "cohort": "core",
+      "female_speaker_target": 40,
+      "gross_hours_per_speaker": 43.75,
+      "gross_hours_total": 3500.0,
+      "speaker_target": 80
+    },
+    {
+      "accepted_hours_per_speaker": 20.0,
+      "accepted_hours_total": 5700.0,
+      "cohort": "standard",
+      "female_speaker_target": 143,
+      "gross_hours_per_speaker": 25.0,
+      "gross_hours_total": 7125.0,
+      "speaker_target": 285
+    }
+  ],
+  "collection_status": "planning_only_not_contracted",
+  "counted_hours": 0.0,
+  "counting_rule": "Planned, contracted, scheduled, or recorded hours count zero until individual rows pass the queryable_v2 publisher contract and final acceptance.",
+  "gross_recording_target_hours": 12500.0,
+  "planning_assumptions": {
+    "gross_to_final_accepted_yield": 0.8,
+    "yield_evidence_status": "unmeasured_planning_reserve_recalibrate_after_each_pilot",
+    "speaker_hours_are_final_accepted_targets": true
+  },
+  "prompt_contract": {
+    "prompt_id_required": true,
+    "prompt_license_required": true,
+    "prompt_revision_required": true,
+    "prompt_source_required": true,
+    "rights_rule": "Use public-domain, owned, or explicitly licensed text whose recording, model-training, derivative, benchmark, retention, and intended distribution rights are documented.",
+    "text_leakage_split_required": true
+  },
+  "recording_contract": {
+    "accepted_storage_format": "lossless_flac_with_pcm_fingerprint",
+    "channels": 1,
+    "minimum_bit_depth": 24,
+    "minimum_sample_rate": 48000,
+    "raw_master_retained_privately": true,
+    "session_environment_log_required": true,
+    "session_id_required": true,
+    "speaker_on_one_channel_only": true
+  },
+  "required_rights_and_safety_evidence": [
+    "adult participant identity and age verification under the approved privacy process",
+    "signed speaker release covering recording, training, derivatives, evaluation, retention, and intended distribution",
+    "compensation and withdrawal or deletion terms",
+    "pseudonymous public speaker ID with private identity mapping access controls",
+    "prompt-text rights and attribution ledger",
+    "recording venue or platform authorization",
+    "PII exclusion and incident handling procedure",
+    "vendor chain-of-custody and subcontractor disclosure",
+    "geographic storage, transfer, and governing-law terms",
+    "documented policy decision before any source becomes redistributable or research_only"
+  ],
+  "scale_phases": [
+    {
+      "gross_hours_ceiling": 0.0,
+      "phase": "contract_and_prompt_preflight",
+      "scale_gate": "No recording until release, prompt rights, manifest schema, secure identity mapping, compensation, and deletion procedures pass review."
+    },
+    {
+      "gross_hours_ceiling": 20.0,
+      "phase": "pilot_10_speakers",
+      "speaker_ceiling": 10,
+      "scale_gate": "Require complete contracts, resolved audio, transcript checks, fingerprints, quality ledgers, listening review, speaker mapping, and measured yield before expansion."
+    },
+    {
+      "gross_hours_ceiling": 400.0,
+      "phase": "pilot_40_speakers",
+      "speaker_ceiling": 40,
+      "scale_gate": "Recalibrate cohort size and gross reserve from observed accepted yield, gender coverage, speaker depth, failure modes, and benchmark value."
+    },
+    {
+      "gross_hours_per_lot_ceiling": 250.0,
+      "phase": "bounded_production_lots",
+      "scale_gate": "Publish and audit each lot separately; do not begin the next lot when rights, duplicate, orphan, quality, review, storage, or benchmark gates regress."
+    }
+  ],
+  "scorecard_projection": {
+    "female_speakers_ge_10h": 193,
+    "female_speakers_ge_20h": 193,
+    "female_speakers_ge_50h": 10,
+    "speakers_ge_10h": 385,
+    "speakers_ge_20h": 385,
+    "speakers_ge_50h": 20
+  },
+  "speaker_metadata_policy": {
+    "gender_evidence": "participant_self_report_optional",
+    "global_speaker_id_required": true,
+    "identity_quality": "contract_verified_participant",
+    "private_identity_mapping_separate_from_queryable_corpus": true,
+    "speaker_session_crosswalk_required": true
+  },
+  "speaker_target": 385,
+  "version": "nepali_tts_commissioned_collection_v1"
+}

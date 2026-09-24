@@ -1,0 +1,43 @@
+{
+  "version": "nepali_tts_prompt_assignment_plan_v1",
+  "collection_plan_version": "nepali_tts_commissioned_collection_v1",
+  "collection_plan_sha256": "5c858835eb271aaa6d03ac41121f0180bd30539528c93ab34004bcc8ebb6a989",
+  "unique_gross_prompt_hours": 93.75,
+  "assigned_gross_recording_hours": 12500.0,
+  "counted_hours": 0.0,
+  "prompt_tiers": [
+    {
+      "tier_id": "base",
+      "gross_prompt_hours": 25.0,
+      "assigned_cohorts": ["anchor", "core", "standard"],
+      "assignment_policy": "Every commissioned speaker receives the same immutable base prompt pool, subject to bounded session scheduling."
+    },
+    {
+      "tier_id": "core_extension",
+      "gross_prompt_hours": 18.75,
+      "assigned_cohorts": ["anchor", "core"],
+      "assignment_policy": "Core and anchor speakers receive the immutable core extension after passing the prior collection phase."
+    },
+    {
+      "tier_id": "anchor_extension",
+      "gross_prompt_hours": 50.0,
+      "assigned_cohorts": ["anchor"],
+      "assignment_policy": "Anchor speakers receive the immutable anchor extension only after depth, quality, and benchmark gates remain stable."
+    }
+  ],
+  "pilot_binding": {
+    "pilot_10_speakers_gross_hours": 20.0,
+    "gross_hours_per_speaker": 2.0,
+    "source_tier": "base",
+    "rule": "Select an immutable two-hour subset of the audited base prompt tier; the pilot does not create a separate counting tier."
+  },
+  "split_policy": {
+    "group_isolation_unit": "split_group_id",
+    "all_recordings_of_prompt_same_split": true,
+    "benchmark_speaker_disjoint_required": true,
+    "split_assignment_before_recording": true,
+    "rule": "All recordings sharing a prompt or split group remain in one train, dev, or test split; benchmark speaker partitions must also be disjoint."
+  },
+  "recalibration_rule": "Prompt-duration estimates and tier sizes must be recalibrated from measured speaking time and final acceptance yield after the 20-hour and 400-hour pilots; no tier expansion is automatic.",
+  "counting_rule": "Unique prompt duration and assigned recording hours are planning quantities. They are not candidate or final-accepted audio."
+}

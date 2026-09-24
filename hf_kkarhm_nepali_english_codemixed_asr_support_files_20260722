@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 363,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/support_files_summary.json",
+    "--job",
+    "hf_kkarhm_nepali_english_codemixed_asr_support_files_20260722",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T22:55:20.502837+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "84a999df6b9a13c91ff674452c4a469b9f42c34ac475c9b0bf948428322a03b3",
+  "job_id": "hf_kkarhm_nepali_english_codemixed_asr_support_files_20260722",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "48cecced7ec6b71e2dea97f40a25d5167584cb710653e5782b2c6d31bb759ce5",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/support_files",
+  "pid": 82606,
+  "repo_id": "kkarhm/nepali-english-codemixed-asr",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "92139275b45d32bdd33d146dcdb6445e9fa5f89a",
+  "selected_bytes": 363,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T22:55:18.350774+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_kkarhm_nepali_english_codemixed_asr_20260722/support_files_summary.json",
+  "summary_sha256": "9738e80bc69a59231d5ddc4ebc0dfb860556801e9f3c67d48c06d8c9d7dbeb97",
+  "updated_at": "2026-07-21T22:55:20.502835+00:00"
+}

@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "assembler": {
+      "sha256": "d86e7b96f9ca4af6dd4ce99dd71f511fa0b5fc9d71b23e5df36a53471ec4818e"
+    },
+    "assignment_builder": {
+      "sha256": "322e61936c9a3aa168b0ac68eecdc0cac71eb0e48dbd61c7ca637f7cce766068"
+    }
+  },
+  "version": "queryable_listening_review_assembler_source_pins_v1"
+}

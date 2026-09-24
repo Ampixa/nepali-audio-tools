@@ -1,0 +1,150 @@
+{
+  "sources": {
+    "aadarsh17_nepali_asr_public": {
+      "license": null,
+      "policy_note": "The pinned card has no license or recording provenance, and the current credential receives HTTP 403 for payload access.",
+      "rights_evidence_url": "https://huggingface.co/datasets/Aadarsh17/nepali-asr-dataset-public/blob/32d5055501ef755f5ca52da297b58d03eafb3fa9/README.md",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/Aadarsh17/nepali-asr-dataset-public/tree/32d5055501ef755f5ca52da297b58d03eafb3fa9"
+    },
+    "amitpant7": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/amitpant7/nepali-speech-to-text",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/amitpant7/nepali-speech-to-text"
+    },
+    "bijay13_codeswitch": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/Bijay13/nepali-podcast-code-switch-asr-dataset",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/Bijay13/nepali-podcast-code-switch-asr-dataset"
+    },
+    "biplov_tts": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/biplov-thapa/nepali-tts-streamable",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/biplov-thapa/nepali-tts-streamable"
+    },
+    "commissioned_nepali_recordings": {
+      "license": null,
+      "policy_note": "Planning source only. Keep permission_required until executed participant releases, prompt rights, and the reviewed program license are pinned in a later policy revision.",
+      "rights_evidence_url": null,
+      "rights_status": "permission_required",
+      "source_url": null
+    },
+    "common_voice_ne_np": {
+      "archive_redistribution_permitted": false,
+      "license": "CC0-1.0",
+      "policy_note": "The official dataset page forbids speaker re-identification and re-hosting or re-sharing the dataset. Keep any authorized copy private and do not publish its audio.",
+      "rights_evidence_url": "https://mozilladatacollective.com/datasets/cmqi732rk00himf07x3hy8twt",
+      "rights_status": "research_only",
+      "source_url": "https://mozilladatacollective.com/datasets/cmqi732rk00himf07x3hy8twt",
+      "speaker_reidentification_permitted": false
+    },
+    "defined_ai_nepali_call_center": {
+      "license": null,
+      "policy_note": "Marketplace card and generic DLA only. Keep permission_required until a dataset-specific Exhibit A, consent/privacy chain, delivery manifest, intended TTS use, and a contract-approved contributor-recognizability test are reviewed. The generic DLA names recognizable contributor TTS voices as prohibited output.",
+      "rights_evidence_url": "https://defined.ai/data-license-agreement",
+      "rights_status": "permission_required",
+      "source_url": "https://defined.ai/datasets/nepali-call-center-dataset"
+    },
+    "google_fleurs_ne_np": {
+      "license": "CC-BY-4.0",
+      "rights_evidence_url": "https://huggingface.co/datasets/google/fleurs/tree/10b20dadef85684efea8561331323382da703432",
+      "rights_status": "redistributable",
+      "source_url": "https://huggingface.co/datasets/google/fleurs/tree/10b20dadef85684efea8561331323382da703432"
+    },
+    "indicvoices_r": {
+      "license": "CC-BY-4.0",
+      "rights_evidence_url": "https://huggingface.co/datasets/ai4bharat/indicvoices_r",
+      "rights_status": "research_only",
+      "source_url": "https://huggingface.co/datasets/ai4bharat/indicvoices_r"
+    },
+    "infobay_call_center_full": {
+      "license": null,
+      "policy_note": "The Hugging Face repositories contain samples only. Full-data rights require a reviewed enterprise license, manifest, consent, privacy, and chain-of-custody evidence.",
+      "rights_evidence_url": "https://huggingface.co/datasets/InfoBayAI/Nepali_Call_Center_Audio_Dataset_Dual_Channel/blob/f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab/README.md",
+      "rights_status": "permission_required",
+      "source_url": "https://huggingface.co/datasets/InfoBayAI/Nepali_Call_Center_Audio_Dataset_Dual_Channel/tree/f2b8472e6da1dc7a2d268094fbb6a77f31ff42ab"
+    },
+    "kshitiz": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/kshitizzzzzzz/Nepali_ASR_Data",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/kshitizzzzzzz/Nepali_ASR_Data"
+    },
+    "ldcil_nepali_sentence_aligned": {
+      "license": null,
+      "policy_note": "The generic commercial undertaking allows internal/commercial derived products but does not explicitly name model training or trained-model distribution; it also prohibits dataset redistribution and includes removal and breach-destruction clauses. Keep permission_required until resource-specific written clarification and approval are executed.",
+      "rights_evidence_url": "https://data.ldcil.org/upload/Undertaking_Commercial.pdf",
+      "rights_status": "permission_required",
+      "source_url": "https://data.ldcil.org/nepali-sentence-aligned-corpus"
+    },
+    "openslr143": {
+      "license": "CC-BY-NC-SA-4.0",
+      "rights_evidence_url": "https://www.openslr.org/143/",
+      "rights_status": "research_only",
+      "source_url": "https://www.openslr.org/143/"
+    },
+    "openslr43": {
+      "license": "CC-BY-SA-4.0",
+      "rights_evidence_url": "https://www.openslr.org/43/",
+      "rights_status": "redistributable",
+      "source_url": "https://www.openslr.org/43/"
+    },
+    "openslr54": {
+      "license": "CC-BY-SA-4.0",
+      "rights_evidence_url": "https://openslr.org/54/",
+      "rights_status": "redistributable",
+      "source_url": "https://openslr.org/54/"
+    },
+    "pangeanic_nepali_multilingual_speech": {
+      "license": null,
+      "policy_note": "The vendor page claims commercial licensing and custom collection capability, but no dataset-specific license, manifest, consent/privacy chain, or delivered payload is available. Keep permission_required.",
+      "rights_evidence_url": "https://pangeanic.com/nepali-datasets-for-ai-training",
+      "rights_status": "permission_required",
+      "source_url": "https://pangeanic.com/nepali-datasets-for-ai-training"
+    },
+    "pujanpaudel": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/pujanpaudel/nepali_speech_to_text",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/pujanpaudel/nepali_speech_to_text"
+    },
+    "rasa_nepali": {
+      "access_gate": "share_contact_information",
+      "access_status": "authorized_local_orchestration_host_only",
+      "license": "CC-BY-4.0",
+      "policy_note": "The revision-pinned source card declares CC BY 4.0. Access is gated separately; authorize each remote retrieval host through Hugging Face and never copy cached credentials between hosts.",
+      "rights_evidence_url": "https://huggingface.co/datasets/ai4bharat/Rasa/blob/632f55c7ac590219d41cd7adffce5b440e4604f5/README.md",
+      "rights_status": "redistributable",
+      "source_url": "https://huggingface.co/datasets/ai4bharat/Rasa/tree/632f55c7ac590219d41cd7adffce5b440e4604f5"
+    },
+    "shunyalabs": {
+      "license": null,
+      "rights_evidence_url": "https://huggingface.co/datasets/shunyalabs/nepali-speech-dataset",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/shunyalabs/nepali-speech-dataset"
+    },
+    "voidash_nepali_speech_corpus_v4": {
+      "license": null,
+      "policy_note": "Private package mirror with exact frozen-v6 segment and speaker index hashes, a stale v5 card, no declared license, and zero additive opportunity.",
+      "rights_evidence_url": "https://huggingface.co/datasets/voidash/nepali-speech-corpus-v4/blob/46fa3071fc56b27b9f1f0f6a102585bb81606f42/README.md",
+      "rights_status": "unknown_do_not_train",
+      "source_url": "https://huggingface.co/datasets/voidash/nepali-speech-corpus-v4/tree/46fa3071fc56b27b9f1f0f6a102585bb81606f42"
+    },
+    "youtube": {
+      "license": null,
+      "rights_evidence_url": null,
+      "rights_status": "permission_required",
+      "source_url": null
+    },
+    "youtube_chirp2": {
+      "license": null,
+      "rights_evidence_url": null,
+      "rights_status": "permission_required",
+      "source_url": null
+    }
+  },
+  "version": "queryable_source_policy_v7"
+}

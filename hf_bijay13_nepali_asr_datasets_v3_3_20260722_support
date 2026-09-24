@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 632,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/support_files_summary.json",
+    "--job",
+    "hf_bijay13_nepali_asr_datasets_v3_3_20260722_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:37:38.398729+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "2912b33cd53254b603e0d070209a418e663599a61bb39666692cbd2ccfc5ae2f",
+  "job_id": "hf_bijay13_nepali_asr_datasets_v3_3_20260722_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "f52599fe0fbcce0743599e4402acf208f46880d69c11ed136fd6edaff2d0831b",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/support_files",
+  "pid": 87722,
+  "repo_id": "Bijay13/nepali-asr-datasets-v3-3",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "74185b2728e82ca13c045add5ffc51b632e8ce4b",
+  "selected_bytes": 632,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:37:37.361950+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_bijay13_nepali_asr_datasets_v3_3_20260722/support_files_summary.json",
+  "summary_sha256": "61109ec08d7d638b087892ac160c782a3e5a03506090a56dec8581af0acb76fb",
+  "updated_at": "2026-07-21T23:37:38.398639+00:00"
+}

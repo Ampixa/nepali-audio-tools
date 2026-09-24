@@ -1,0 +1,275 @@
+{
+  "version": "nepali_tts_external_action_queue_v1",
+  "program_config_sha256": "640a575afae7ef268b35d4f010006c9fa20be60818edf175e280a6a53c1035d0",
+  "open_action_count": 8,
+  "counted_hours": 0.0,
+  "counting_rule": "External requests, approvals, credentials, contracts, staffing plans, and claimed opportunity count zero corpus hours until resulting rows pass every final-acceptance gate.",
+  "evidence": [
+    {
+      "evidence_id": "program_config_v1",
+      "path": "audio_cleaning/sources/nepali_tts_10000h_program_v1.json",
+      "sha256": "640a575afae7ef268b35d4f010006c9fa20be60818edf175e280a6a53c1035d0"
+    },
+    {
+      "evidence_id": "canonical_source_queue_v1",
+      "path": "audio_cleaning/sources/canonical_nepali_source_queue_v1.json",
+      "sha256": "f7c9bd7ef12068d0ef831bb2dc35e5741e6b87ac1015fc9a97057dd0f84eac9e"
+    },
+    {
+      "evidence_id": "vendor_rfi_v1",
+      "path": "audio_cleaning/docs/NEPALI_TTS_VENDOR_RFI.md",
+      "sha256": "386886dce83505898f5be741df99956135ea9e8e1fe144a1a49e6b68a109d913"
+    },
+    {
+      "evidence_id": "prompt_author_rfi_v1",
+      "path": "audio_cleaning/docs/NEPALI_PROMPT_AUTHOR_RFI.md",
+      "sha256": "b0f3688db151974b8b77c52949f820956b31e64b38b246cb8fd4c75791ed0a02"
+    },
+    {
+      "evidence_id": "commissioned_collection_v1",
+      "path": "audio_cleaning/sources/nepali_tts_commissioned_collection_v1.json",
+      "sha256": "5c858835eb271aaa6d03ac41121f0180bd30539528c93ab34004bcc8ebb6a989"
+    },
+    {
+      "evidence_id": "commissioned_rights_contract_v1",
+      "path": "audio_cleaning/docs/COMMISSIONED_RIGHTS_LEDGER.md",
+      "sha256": "da55898548600190b6874f597bf9c7f80fe3869b441fe1b158cd94c7a444a826"
+    },
+    {
+      "evidence_id": "prompt_source_queue_v1",
+      "path": "audio_cleaning/sources/nepali_prompt_source_queue_v1.json",
+      "sha256": "96755b06a420762d31da0dd9579a8a732be32529fc3ccf506ad0ead3eda350b5"
+    },
+    {
+      "evidence_id": "listening_capacity_plan_v1",
+      "path": "audio_cleaning/sources/nepali_tts_listening_review_capacity_v1.json",
+      "sha256": "707e3bc644e6b663bfa3145295d1b1eea1e6967791903b2396960aa17d957e66"
+    },
+    {
+      "evidence_id": "listening_capacity_contract_v1",
+      "path": "audio_cleaning/docs/LISTENING_REVIEW_CAPACITY_PLAN.md",
+      "sha256": "70c65089930e56443f1833051e86c9947422fb5d993cb0ad1553a731b73bc00a"
+    },
+    {
+      "evidence_id": "listening_reviewer_rfi_v1",
+      "path": "audio_cleaning/docs/NEPALI_LISTENING_REVIEWER_RFI.md",
+      "sha256": "9455ae9780cb43560918cee6c3444e16d20b4c1ffd69be1c9e2b8687fed34cf2"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "authorize_omac_hf_for_rasa",
+      "priority": 1,
+      "owner_role": "infrastructure_security_owner",
+      "action_class": "credential_authorization",
+      "status": "awaiting_explicit_authorization",
+      "blocking_scope": "rasa_nepali_retrieval_only",
+      "required_action": "Authorize omac independently for the gated Rasa repository, or designate an already authorized remote worker. Do not copy credentials from another host.",
+      "completion_evidence_fields": [
+        "authorized_host_id",
+        "authorization_scope",
+        "authorization_timestamp",
+        "credential_handling_confirmation"
+      ],
+      "unlocks": [
+        "revision-pinned Rasa retrieval pilot",
+        "independent exact-audio and prior-corpus overlap audit"
+      ],
+      "dependencies": [],
+      "evidence_ids": [
+        "program_config_v1",
+        "canonical_source_queue_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "send_vendor_no_audio_rfi",
+      "priority": 1,
+      "owner_role": "procurement_owner",
+      "action_class": "procurement",
+      "status": "draft_not_sent",
+      "blocking_scope": "commercial_dataset_acquisition",
+      "required_action": "Send the no-audio-first RFI to shortlisted vendors and require terms, rights, sample-manifest, speaker, and overlap evidence before any payload transfer.",
+      "completion_evidence_fields": [
+        "recipient_organization_id",
+        "rfi_revision_sha256",
+        "sent_timestamp",
+        "response_due_timestamp"
+      ],
+      "unlocks": [
+        "comparable procurement responses",
+        "rights-first sample evaluation"
+      ],
+      "dependencies": [],
+      "evidence_ids": [
+        "vendor_rfi_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "send_prompt_authoring_rfi",
+      "priority": 1,
+      "owner_role": "procurement_owner",
+      "action_class": "procurement",
+      "status": "draft_not_sent",
+      "blocking_scope": "commissioned_prompt_authoring",
+      "required_action": "Send the no-text-first Nepali prompt-authoring RFI and request a two-hour pilot proposal with authorship, review, rights, and delivery controls.",
+      "completion_evidence_fields": [
+        "recipient_organization_id",
+        "rfi_revision_sha256",
+        "sent_timestamp",
+        "response_due_timestamp"
+      ],
+      "unlocks": [
+        "prompt-authoring proposal review",
+        "two-hour prompt pilot contracting"
+      ],
+      "dependencies": [],
+      "evidence_ids": [
+        "prompt_author_rfi_v1",
+        "prompt_source_queue_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "approve_commissioned_rights_terms",
+      "priority": 1,
+      "owner_role": "legal_owner",
+      "action_class": "legal_review",
+      "status": "legal_review_not_started",
+      "blocking_scope": "commissioned_prompt_and_recording_rights",
+      "required_action": "Review and approve the required recording, training, TTS, synthetic-voice, derivative, evaluation, retention, commercial, and conditional redistribution terms before contracting.",
+      "completion_evidence_fields": [
+        "legal_review_id",
+        "approved_terms_revision_sha256",
+        "reviewer_role",
+        "reviewed_timestamp",
+        "jurisdiction_confirmation"
+      ],
+      "unlocks": [
+        "rights-compliant prompt pilot contract",
+        "rights-compliant recording pilot contract"
+      ],
+      "dependencies": [],
+      "evidence_ids": [
+        "commissioned_rights_contract_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "approve_commissioned_budget_envelope",
+      "priority": 1,
+      "owner_role": "program_budget_owner",
+      "action_class": "budget_approval",
+      "status": "budget_not_approved",
+      "blocking_scope": "commissioned_10000h_route",
+      "required_action": "Approve a staged budget envelope with stop gates for the two-hour prompt pilot, 20-hour recording pilot, 400-hour pilot, and later scale decisions.",
+      "completion_evidence_fields": [
+        "budget_approval_id",
+        "approved_stage_ids",
+        "approved_timestamp",
+        "spend_ceiling_reference"
+      ],
+      "unlocks": [
+        "staged prompt and recording procurement"
+      ],
+      "dependencies": [],
+      "evidence_ids": [
+        "commissioned_collection_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "contract_two_hour_prompt_pilot",
+      "priority": 2,
+      "owner_role": "procurement_owner",
+      "action_class": "contracting",
+      "status": "not_contracted",
+      "blocking_scope": "rights_clear_prompt_inventory",
+      "required_action": "Select a qualified proposal and contract only the immutable two-hour prompt pilot before considering larger authoring lots.",
+      "completion_evidence_fields": [
+        "contract_id",
+        "contract_revision_sha256",
+        "counterparty_organization_id",
+        "effective_timestamp",
+        "pilot_delivery_due_timestamp"
+      ],
+      "unlocks": [
+        "auditable original Nepali prompt pilot",
+        "prompt duration and rejection-yield calibration"
+      ],
+      "dependencies": [
+        "send_prompt_authoring_rfi",
+        "approve_commissioned_rights_terms",
+        "approve_commissioned_budget_envelope"
+      ],
+      "evidence_ids": [
+        "prompt_author_rfi_v1",
+        "commissioned_rights_contract_v1",
+        "prompt_source_queue_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "contract_twenty_hour_recording_pilot",
+      "priority": 2,
+      "owner_role": "procurement_owner",
+      "action_class": "contracting",
+      "status": "not_contracted",
+      "blocking_scope": "commissioned_recording_pilot",
+      "required_action": "Contract a 20-hour gross recording pilot only after the prompt pilot and rights package pass their independent audits.",
+      "completion_evidence_fields": [
+        "contract_id",
+        "contract_revision_sha256",
+        "counterparty_organization_id",
+        "effective_timestamp",
+        "pilot_delivery_due_timestamp"
+      ],
+      "unlocks": [
+        "metadata-first commissioned intake",
+        "measured gross-to-final yield"
+      ],
+      "dependencies": [
+        "contract_two_hour_prompt_pilot",
+        "approve_commissioned_rights_terms",
+        "approve_commissioned_budget_envelope"
+      ],
+      "evidence_ids": [
+        "commissioned_collection_v1",
+        "commissioned_rights_contract_v1"
+      ],
+      "counted_hours": 0.0
+    },
+    {
+      "action_id": "staff_twenty_hour_listening_pilot",
+      "priority": 2,
+      "owner_role": "review_operations_owner",
+      "action_class": "staffing",
+      "status": "not_staffed",
+      "blocking_scope": "human_listening_final_acceptance",
+      "required_action": "Assign Nepali-proficient reviewers with stable pseudonymous IDs and private-audio controls under a queryable listening-review UI registry v2 that enforces a maximum of 20 assigned playback hours; independently audit the exact handoff before release and preserve independent assignment when multiple passes are requested.",
+      "completion_evidence_fields": [
+        "staffing_plan_id",
+        "reviewer_capacity_hours",
+        "access_control_review_id",
+        "staffing_approved_timestamp",
+        "assignment_summary_sha256",
+        "review_ui_registry_sha256",
+        "review_handoff_audit_sha256",
+        "maximum_assigned_playback_hours",
+        "actual_assigned_playback_hours"
+      ],
+      "unlocks": [
+        "provenance-bearing pilot listening review",
+        "measured review throughput and adjudication reserve"
+      ],
+      "dependencies": [],
+      "evidence_ids": [
+        "listening_capacity_plan_v1",
+        "listening_capacity_contract_v1",
+        "listening_reviewer_rfi_v1"
+      ],
+      "counted_hours": 0.0
+    }
+  ]
+}

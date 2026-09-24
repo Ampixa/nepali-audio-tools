@@ -1,0 +1,67 @@
+{
+  "version": "host_execution_policy_v1",
+  "status": "active_fail_closed",
+  "local_orchestration_host": {
+    "observed_memory_gib": 18,
+    "role": "orchestration_only",
+    "minimum_heavy_worker_memory_gib": 32,
+    "allowed_job_classes": [
+      "metadata_retrieval",
+      "small_manifest_validation",
+      "lightweight_unit_tests",
+      "remote_job_orchestration",
+      "small_artifact_synchronization"
+    ],
+    "forbidden_job_classes": [
+      "model_training",
+      "bulk_inference",
+      "bulk_alignment",
+      "bulk_audio_decode_or_transform",
+      "speaker_diarization",
+      "embedding_or_clustering_at_scale",
+      "mps_workload",
+      "large_parquet_rewrite"
+    ]
+  },
+  "remote_workers": {
+    "omac": {
+      "role": "primary_heavy_worker",
+      "observed_memory_gib": 64,
+      "minimum_free_disk_gib": 100,
+      "required_preflight": [
+        "memory_capacity",
+        "memory_pressure",
+        "free_disk",
+        "competing_python_or_model_processes",
+        "serialized_job_dependency"
+      ]
+    },
+    "cdjk_ubuntu_or_equivalent": {
+      "role": "alternate_remote_heavy_worker",
+      "minimum_memory_gib": 32,
+      "required_preflight": [
+        "memory_capacity",
+        "free_disk",
+        "competing_python_or_model_processes"
+      ]
+    },
+    "k2": {
+      "role": "existing_serialized_transfer_source_only",
+      "new_direct_jobs_require_explicit_user_authorization": true
+    }
+  },
+  "entrypoint_contract": {
+    "heavy_device_argument_must_be_explicit": true,
+    "minimum_heavy_worker_memory_bytes": 34359738368,
+    "memory_guard_has_no_local_override": true,
+    "required_documents": [
+      "AGENTS.md",
+      "GOAL.md",
+      "PIPELINE.md",
+      "audio_cleaning/docs/NEPALI_TTS_10000H_PLAN.md"
+    ]
+  },
+  "counted_hours": 0.0,
+  "final_accepted_hours": 0.0,
+  "counting_rule": "A host-execution safety policy prevents unsafe work placement; it does not establish source rights, audio quality, overlap closure, human review, queryability, or accepted corpus hours."
+}

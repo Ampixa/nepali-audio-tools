@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 6403,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/support_files_summary.json",
+    "--job",
+    "hf_gam30_nepali_asr_test_set_all_noisy_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:49:29.848356+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "50685f4d7bf41bdb9ef75046b7aa28a110c39bcd369b50ca9619b661ace39274",
+  "job_id": "hf_gam30_nepali_asr_test_set_all_noisy_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "863474bb2cfb6be7b96fab696a9b43164aa7ea20a05342f227adb266070fbba3",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/support_files",
+  "pid": 41755,
+  "repo_id": "gam30/nepali-asr-test-set-all-noisy",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "578e14d388ebecceebe7f95c015ec5eecd7b89e2",
+  "selected_bytes": 6403,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:49:27.684240+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_gam30_nepali_asr_test_set_all_noisy_20260722/support_files_summary.json",
+  "summary_sha256": "f63b2687746165d391a10e7efa05c0839616d0949baeaee809b5b974e41b088c",
+  "updated_at": "2026-07-21T23:49:29.848347+00:00"
+}

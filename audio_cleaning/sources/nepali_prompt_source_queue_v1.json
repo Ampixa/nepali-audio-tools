@@ -1,0 +1,80 @@
+{
+  "version": "nepali_prompt_source_queue_v1",
+  "counted_hours": 0.0,
+  "counting_rule": "Text-source discovery, legal analysis, prompt estimates, and recording assignments are not audio and count zero hours.",
+  "evidence": [
+    {
+      "evidence_id": "wipo_lex_nepal_copyright_act_page_20260715",
+      "path": "wipo_lex_nepal_copyright_act_7230_20260715.html",
+      "sha256": "3688e9d1ae0a991a70d06113533ae285546b43ea00460933673e2cab7f8a1d4c",
+      "source_url": "https://www.wipo.int/wipolex/en/legislation/details/7230",
+      "kind": "authoritative_legal_index_snapshot"
+    },
+    {
+      "evidence_id": "wipo_nepal_copyright_act_pdf_20260715",
+      "path": "nepal_copyright_act_2059_wipo_20260715.pdf",
+      "sha256": "df0a7054baf9dea5780be5cdc25c5f6f30cfab75e87c0b8f3ed6aecc65faad9f",
+      "source_url": "https://wipolex-res.wipo.int/edocs/lexdocs/laws/en/np/np001en_1.pdf",
+      "kind": "authoritative_legal_text"
+    },
+    {
+      "evidence_id": "wipo_nepal_copyright_act_extracted_text_20260715",
+      "path": "nepal_copyright_act_2059_wipo_20260715.txt",
+      "sha256": "8915ce3dc2290621d378c4da49fb9da223a5b114d8bee102ffed7f90dfcc070a",
+      "source_url": "derived:pdftotext-layout:wipo_nepal_copyright_act_pdf_20260715",
+      "kind": "derived_search_text"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "commissioned_original_nepali_prompts",
+      "source_type": "commissioned_original",
+      "queue_status": "authoring_contract_and_prompt_manifest_required",
+      "rights_status": "permission_required",
+      "eligible_prompt_hours": 0.0,
+      "evidence_ids": [],
+      "decision_basis": "No authored prompt set or executed ownership and rights assignment exists yet.",
+      "next_action": "Execute an authoring and rights-assignment contract, then pass the commissioned prompt manifest and human-review protocol."
+    },
+    {
+      "source_id": "nepal_government_prepared_legal_text",
+      "source_type": "government_prepared_text",
+      "queue_status": "permission_required_government_copyright",
+      "rights_status": "permission_required",
+      "eligible_prompt_hours": 0.0,
+      "evidence_ids": [
+        "wipo_lex_nepal_copyright_act_page_20260715",
+        "wipo_nepal_copyright_act_pdf_20260715",
+        "wipo_nepal_copyright_act_extracted_text_20260715"
+      ],
+      "decision_basis": "Copyright Act Section 40 states that the Government of Nepal owns copyright in works it prepares and may authorize use.",
+      "next_action": "Obtain written authorization identifying the exact text corpus and permitted recording, training, derivative, retention, and distribution uses."
+    },
+    {
+      "source_id": "nepal_court_judgments_and_administrative_decisions",
+      "source_type": "official_decisions",
+      "queue_status": "item_level_legal_privacy_and_source_terms_review_required",
+      "rights_status": "unknown_do_not_train",
+      "eligible_prompt_hours": 0.0,
+      "evidence_ids": [
+        "wipo_nepal_copyright_act_pdf_20260715",
+        "wipo_nepal_copyright_act_extracted_text_20260715"
+      ],
+      "decision_basis": "Section 4 excludes court judgments and administrative decisions from copyright protection, but that does not resolve source terms, personal data, suitability, or whether a particular document qualifies.",
+      "next_action": "Require item-level legal classification, source terms, PII review, and prompt suitability review before changing the fail-closed rights state."
+    },
+    {
+      "source_id": "nepali_folktales_folksongs_and_proverbs",
+      "source_type": "traditional_expression",
+      "queue_status": "traditional_expression_rights_and_ethics_review_required",
+      "rights_status": "unknown_do_not_train",
+      "eligible_prompt_hours": 0.0,
+      "evidence_ids": [
+        "wipo_nepal_copyright_act_pdf_20260715",
+        "wipo_nepal_copyright_act_extracted_text_20260715"
+      ],
+      "decision_basis": "Section 4 lists folktales, folksongs, and proverbs, while Section 3 separately protects original collections and derivative expressions; cultural and source-specific rights remain unresolved.",
+      "next_action": "Do not ingest. Obtain legal and cultural review plus source-level provenance and permission where required."
+    }
+  ]
+}

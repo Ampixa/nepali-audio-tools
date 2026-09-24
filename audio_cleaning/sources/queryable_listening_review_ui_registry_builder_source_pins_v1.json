@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "assignment_builder": {
+      "sha256": "322e61936c9a3aa168b0ac68eecdc0cac71eb0e48dbd61c7ca637f7cce766068"
+    },
+    "registry_builder": {
+      "sha256": "6910e0c44cab922acd02b610a3a4f3485dcdf1e25a622c20defb8feed641b9b9"
+    },
+    "review_assembler": {
+      "sha256": "d86e7b96f9ca4af6dd4ce99dd71f511fa0b5fc9d71b23e5df36a53471ec4818e"
+    },
+    "review_ui_source_pins": {
+      "sha256": "7a8ca57aeb5e27b90f9e63c74d947595251315e63efe8c14025023b84be9ee75"
+    },
+    "ui_builder": {
+      "sha256": "bae1c590172bfc3bdc84da1202b49a0ecb0da875679d6f99a3aa30c9cbec6921"
+    }
+  },
+  "version": "queryable_listening_review_ui_registry_builder_source_pins_v1"
+}

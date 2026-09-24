@@ -1,0 +1,22 @@
+query_id	category	priority	query
+female_podcast_ne	female_host	1	Nepali female podcast नेपाली महिला पोडकास्ट
+female_interview_host	female_host	1	Nepali female host interview podcast
+women_storytelling	female_narrator	1	नेपाली महिला कथा वाचन
+female_audiobook	female_narrator	1	Nepali audiobook female narrator
+female_poetry	female_narrator	1	नेपाली कविता वाचन महिला
+female_lecture	female_lecture	1	नेपाली महिला प्रवचन व्याख्यान
+female_health_show	female_host	1	Nepali women health podcast host
+nepali_story_narrator	storytelling	2	नेपाली कथा वाचन narrator
+nepali_audiobook	storytelling	2	Nepali audiobook full novel narrator
+nepali_radio_story	storytelling	2	Nepali radio story narrator
+nepali_solo_monologue	solo_monologue	2	Nepali solo podcast monologue
+nepali_lecture_series	lecture	2	नेपाली व्याख्यान शृंखला
+nepali_discourse	lecture	2	नेपाली प्रवचन शृंखला
+nepali_business_podcast	podcast_host	3	Nepali business podcast
+nepali_mental_health_podcast	podcast_host	3	Nepali mental health podcast
+nepali_education_podcast	podcast_host	3	Nepali education podcast
+nepali_culture_podcast	podcast_host	3	Nepali culture society podcast
+nepali_science_podcast	podcast_host	3	Nepali science technology podcast
+nepali_long_interview	podcast_host	3	Nepali long form interview podcast
+nepali_news_talk	news_talk	4	Nepali talk show full episode
+

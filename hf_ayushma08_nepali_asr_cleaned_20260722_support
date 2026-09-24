@@ -1,0 +1,52 @@
+{
+  "allowed_inventory_problems": [],
+  "bytes": 520,
+  "collection": "support_files",
+  "command": [
+    "audio_cleaning/scripts/retrieve_hf_inventory_files.py",
+    "--inventory",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/inventory.json",
+    "--collection",
+    "support_files",
+    "--output-root",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/support_files",
+    "--manifest",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/support_files_manifest.jsonl",
+    "--summary",
+    "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/support_files_summary.json",
+    "--job",
+    "hf_ayushma08_nepali_asr_cleaned_20260722_support",
+    "--max-total-bytes",
+    "1048576"
+  ],
+  "counted_hours": 0.0,
+  "credential_mode": "public_unauthenticated",
+  "credential_value_recorded": false,
+  "files": 1,
+  "finished_at": "2026-07-21T23:20:54.043269+00:00",
+  "host": "cdjks-MacBook-Pro.local",
+  "inventory": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/inventory.json",
+  "inventory_problems": [],
+  "inventory_sha256": "b4e361b47644b5b2df4a6739b4406147241997f911f922802ce1938acd017e3b",
+  "job_id": "hf_ayushma08_nepali_asr_cleaned_20260722_support",
+  "kind": "hf_inventory_file_retrieval",
+  "manifest": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/support_files_manifest.jsonl",
+  "manifest_sha256": "2edd2b3694f99acb5f9bf34370b59152679703a6805e1c2adf691cd0702d763d",
+  "max_total_bytes": 1048576,
+  "output_root": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/support_files",
+  "pid": 13187,
+  "repo_id": "Ayushma08/nepali-asr-cleaned",
+  "retry_counts": {
+    "README.md": 1
+  },
+  "revision": "2727b991051f37b172670b2c756dc3b863a99561",
+  "selected_bytes": 520,
+  "selected_source_paths": [
+    "README.md"
+  ],
+  "started_at": "2026-07-21T23:20:50.532288+00:00",
+  "status": "complete",
+  "summary": "/Users/cdjk/github/llm/learnin/audio_cleaning/catalog/hf_ayushma08_nepali_asr_cleaned_20260722/support_files_summary.json",
+  "summary_sha256": "0a3e999347454333576eba0b1e7513b422904fc6f4a7b8f73314538d201d1167",
+  "updated_at": "2026-07-21T23:20:54.043264+00:00"
+}

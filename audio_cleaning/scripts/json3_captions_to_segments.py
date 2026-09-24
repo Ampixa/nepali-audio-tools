@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -13,6 +16,15 @@ DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 SPACE_RE = re.compile(r"\s+")
 SPEAKER_RE = re.compile(r"^\s*(?:>>+|[A-Zअ-ह०-९][^:]{0,30}:)\s*")
 BRACKET_RE = re.compile(r"\[[^\]]+\]|\([^\)]*(?:music|applause|laughter|संगीत|ताली)[^\)]*\)", re.I)
+PIPELINE_VERSION = "youtube_json3_segments_v2"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def normalize_text(text: str) -> str:
@@ -111,6 +123,7 @@ def main() -> int:
     parser.add_argument("--caption-dir", required=True)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--summary")
     parser.add_argument("--max-sec", type=float, default=12.0)
     parser.add_argument("--max-chars", type=int, default=120)
     parser.add_argument("--min-chars", type=int, default=8)
@@ -127,14 +140,26 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
     raw_hours = 0.0
+    raw_hours_by_video: dict[str, float] = defaultdict(float)
     caption_files = 0
+    caption_file_records = []
     files_with_segments = set()
     missing_metadata = 0
     empty_segment_files = []
+    generated_at = datetime.now(timezone.utc).isoformat()
     for caption_path in sorted(Path(args.caption_dir).glob("*.ne.json3")):
         caption_files += 1
         video_id = caption_path.name.split(".ne.json3")[0]
         meta = metadata.get(video_id, {})
+        caption_sha256 = sha256_file(caption_path)
+        caption_file_records.append(
+            {
+                "video_id": video_id,
+                "path": str(caption_path.resolve()),
+                "bytes": caption_path.stat().st_size,
+                "sha256": caption_sha256,
+            }
+        )
         if not meta:
             missing_metadata += 1
         events = list(caption_events(caption_path))
@@ -148,13 +173,33 @@ def main() -> int:
                 "channel_id": meta.get("channel_id"),
                 "title": meta.get("title"),
                 "caption_path": str(caption_path),
+                "caption_sha256": caption_sha256,
+                "caption_lang": "ne",
                 "caption_kind": "native_auto_json3",
+                "transcript_source": meta.get("transcript_source") or "youtube_auto_caption",
+                "transcript_language": "ne",
+                "transcript_status": "segmented_unverified",
                 "source": "youtube",
                 "tier": "bronze_caption_segment",
+                "speaker_global_id": None,
+                "speaker_identity_quality": "unassigned_metadata_stage",
+                "primary_voice_gender": meta.get("primary_voice_gender"),
+                "speaker_structure": meta.get("speaker_structure"),
+                "license": meta.get("license"),
+                "rights_status": meta.get("rights_status", "unknown_do_not_train"),
+                "rights_evidence_url": meta.get("rights_evidence_url"),
+                "audio_available": False,
+                "audio_ref": None,
+                "retrieved_at": meta.get("retrieved_at"),
+                "segmented_at": generated_at,
+                "source_manifest_revision": meta.get("source_manifest_revision"),
+                "metadata_pipeline_version": meta.get("pipeline_version"),
+                "pipeline_version": PIPELINE_VERSION,
                 **seg,
             }
             rows.append(row)
             raw_hours += max(0.0, float(seg["duration_sec"])) / 3600.0
+            raw_hours_by_video[video_id] += max(0.0, float(seg["duration_sec"])) / 3600.0
             file_count += 1
         if file_count:
             files_with_segments.add(video_id)
@@ -169,6 +214,53 @@ def main() -> int:
     with out.open("w", encoding="utf-8") as w:
         for row in rows:
             w.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    if args.summary:
+        by_video: dict[str, list[dict]] = defaultdict(list)
+        for row in rows:
+            by_video[row["video_id"]].append(row)
+        per_video = []
+        for video_id, video_rows in sorted(by_video.items()):
+            segment_hours = sum(float(row["duration_sec"]) for row in video_rows) / 3600.0
+            source_hours = float(metadata.get(video_id, {}).get("duration_sec") or 0.0) / 3600.0
+            per_video.append(
+                {
+                    "video_id": video_id,
+                    "segments": len(video_rows),
+                    "segment_hours": round(segment_hours, 6),
+                    "raw_caption_hours": round(raw_hours_by_video[video_id], 6),
+                    "source_hours": round(source_hours, 6),
+                    "timed_coverage": round(segment_hours / source_hours, 6) if source_hours else None,
+                    "exact_duplicate_rows": sum(
+                        count - 1
+                        for count in Counter(row["text"] for row in video_rows).values()
+                        if count > 1
+                    ),
+                }
+            )
+        text_counts = Counter(row["text"] for row in rows)
+        summary = {
+            "status": "complete" if not missing_metadata and not empty_segment_files else "complete_with_gaps",
+            "pipeline_version": PIPELINE_VERSION,
+            "generated_at": generated_at,
+            "manifest": str(Path(args.manifest).resolve()),
+            "manifest_sha256": sha256_file(Path(args.manifest)),
+            "caption_files": caption_file_records,
+            "caption_file_count": caption_files,
+            "files_with_segments": len(files_with_segments),
+            "missing_metadata": missing_metadata,
+            "empty_segment_video_ids": sorted(empty_segment_files),
+            "segments": count,
+            "segment_hours": round(hours, 6),
+            "raw_caption_hours": round(raw_hours, 6),
+            "exact_duplicate_rows": sum(count - 1 for count in text_counts.values() if count > 1),
+            "rights_status_counts": dict(sorted(Counter(row["rights_status"] for row in rows).items())),
+            "per_video": per_video,
+            "out": str(out.resolve()),
+            "out_sha256": sha256_file(out),
+        }
+        summary_path = Path(args.summary)
+        summary_path.parent.mkdir(parents=True, exist_ok=True)
+        summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(
         "wrote "
         f"segments={count} hours={hours:.3f} raw_caption_hours={raw_hours:.3f} "

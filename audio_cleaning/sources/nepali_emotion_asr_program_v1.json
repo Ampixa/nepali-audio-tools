@@ -1,0 +1,136 @@
+{
+  "version": "nepali_emotion_asr_program_v1",
+  "objective": {
+    "primary_use": "joint_transcript_and_perceived_vocal_affect_modeling",
+    "target_asr_eligible_hours": 10000,
+    "language_scope": {
+      "language_primary_values": [
+        "ne",
+        "ne-mixed",
+        "en",
+        "hi",
+        "other",
+        "uncertain"
+      ],
+      "counted_primary_values": [
+        "ne",
+        "ne-mixed"
+      ],
+      "code_switch_languages": [
+        "en",
+        "hi",
+        "other"
+      ],
+      "minimum_nepali_speech_fraction": {
+        "ne": 0.9,
+        "ne-mixed": 0.5
+      },
+      "language_gate_revision": "nepali_centered_fraction_v1"
+    },
+    "affect_scope": "perceived_vocal_affect_not_internal_mental_state"
+  },
+  "milestones": [
+    {
+      "id": "M1",
+      "asr_eligible_hours": 1000,
+      "gate": "freeze_calibrated_transcript_lanes_and_measured_source_yields"
+    },
+    {
+      "id": "M2",
+      "asr_eligible_hours": 3000,
+      "gate": "rebalance_acquisition_from_measured_acceptance_yields"
+    },
+    {
+      "id": "M3",
+      "asr_eligible_hours": 6000,
+      "gate": "confirm_storage_annotation_audit_and_split_capacity"
+    },
+    {
+      "id": "M4",
+      "asr_eligible_hours": 10000,
+      "gate": "complete_asr_eligible_and_emotion_decision_coverage_targets"
+    }
+  ],
+  "targets": {
+    "asr_eligible_hours": 10000,
+    "emotion_rights_eligible_hours": 10000,
+    "emotion_decision_coverage_hours": 10000,
+    "emotion_enriched_hours_minimum": null,
+    "emotion_enriched_minimum_set_at": "M1_after_nepali_calibration",
+    "emotion_gold_hours_minimum": 200,
+    "emotion_gold_hours_expansion": 500
+  },
+  "ledgers": {
+    "inventory_hours": "unique_transcript_bearing_candidate_interval_union_hours",
+    "asr_eligible_hours": "unique_interval_union_hours_passing_all_asr_acceptance_gates",
+    "emotion_rights_eligible_hours": "asr_eligible_hours_with_explicit_affect_processing_permission",
+    "emotion_rights_blocked_hours": "asr_eligible_hours_without_affect_processing_permission_and_excluded_from_joint_coverage",
+    "emotion_decision_coverage_hours": "asr_eligible_hours_with_approved_weak_output_or_explicit_abstention",
+    "emotion_enriched_hours": "asr_eligible_hours_with_approved_non_abstained_weak_predictions",
+    "emotion_abstained_hours": "asr_eligible_hours_with_explicit_weak_inference_abstention",
+    "emotion_gold_hours": "asr_eligible_hours_with_adjudicated_human_emotion_labels",
+    "published_hours": {
+      "definition": "redistributable_accepted_interval_union_hours_in_a_released_view",
+      "report_separately": [
+        "metadata_hours",
+        "audio_hours"
+      ]
+    }
+  },
+  "counting_rules": {
+    "unit": "union_of_accepted_sample_intervals_per_canonical_recording_channel",
+    "duplicate_groups": "only_counting_representative_contributes",
+    "dual_channel_calls": "count_wall_clock_once_unless_independent_recordings_are_evidenced",
+    "annotation_layers": "do_not_add_hours",
+    "language_target": "count_language_primary_ne_and_ne-mixed_only"
+  },
+  "acceptance": {
+    "required_gates": [
+      "rights",
+      "provenance",
+      "audio_integrity",
+      "language_scope",
+      "transcript_quality",
+      "deduplication",
+      "counting_representative",
+      "split_safety"
+    ],
+    "emotion_label_required_for_asr_acceptance": false,
+    "weak_output_or_abstention_required_for_decision_coverage": true,
+    "tts_acceptance_semantics_permitted": false
+  },
+  "rights_policy": {
+    "overlay_path": "audio_cleaning/sources/nepali_emotion_asr_source_policy_v1.json",
+    "fail_closed": true,
+    "emotion_processing_enabled_source_count": 0,
+    "emotion_processing_status": "blocked_until_evidence_backed_policy_revision_or_consented_source"
+  },
+  "baseline_v6": {
+    "inventory_rows": 791762,
+    "raw_segment_duration_sum_hours": 1773.804584,
+    "inventory_hours": null,
+    "inventory_hours_status": "unverified_missing_recording_coordinates_and_duplicate_representatives",
+    "speaker_index_rows": 4607,
+    "segment_distinct_speaker_ids": 80507,
+    "segment_speaker_ids_resolved_in_index": 3726,
+    "segment_speaker_ids_unresolved": 76781,
+    "speaker_index_ids_unreferenced_by_segments": 881,
+    "segment_rows_without_speaker_id": 50616,
+    "sources": 10,
+    "asr_eligible_status": "pending_reaudit",
+    "currently_evidenced_asr_eligible_hours": 0,
+    "historical_tts_final_accepted_hours_is_asr_evidence": false,
+    "inventory_is_automatically_asr_eligible": false
+  },
+  "host_safety": {
+    "local_mac_role": "orchestration_only",
+    "t9_status": "unmounted",
+    "omac_status": "offline_or_unverified",
+    "remote_mutation_permitted_in_this_slice": false,
+    "heavy_compute_permitted_on_local_mac": false
+  },
+  "legacy": {
+    "historical_tts_configs_contracts_and_receipts_are_immutable": true,
+    "tts_is_current_primary_goal": false
+  }
+}

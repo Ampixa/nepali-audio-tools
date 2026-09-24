@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
+import socket
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -14,6 +16,15 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PIPELINE_VERSION = "youtube_bronze_metadata_v2"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def run_json(cmd: list[str], timeout: int) -> dict[str, Any]:
@@ -101,6 +112,9 @@ def row_from_info(source: dict[str, str], flat: dict[str, Any], info: dict[str, 
     auto = info.get("automatic_captions") or {}
     native_auto = native_auto_caption_langs(auto)
     translated_auto = translated_caption_langs(auto)
+    nepali_manual = any(lang in manual for lang in ("ne", "ne-NP", "ne-IN"))
+    nepali_auto = any(has_native_caption_track(info, lang) for lang in ("ne", "ne-NP", "ne-IN"))
+    has_nepali = nepali_manual or nepali_auto
     return {
         "bronze_id": f"yt_{video_id}",
         "video_id": video_id,
@@ -123,10 +137,34 @@ def row_from_info(source: dict[str, str], flat: dict[str, Any], info: dict[str, 
         "auto_caption_langs": caption_langs(auto),
         "native_auto_caption_langs": ",".join(sorted(native_auto)),
         "translated_auto_caption_langs": ",".join(sorted(translated_auto)),
-        "has_nepali_caption": has_nepali_caption(info),
+        "has_nepali_caption": has_nepali,
+        "transcript_source": (
+            "youtube_manual_caption"
+            if nepali_manual
+            else "youtube_auto_caption" if nepali_auto else "none"
+        ),
+        "transcript_language": "ne" if has_nepali else "",
+        "transcript_status": "available_unretrieved" if has_nepali else "missing",
         "video_language": info.get("language"),
         "extractor": info.get("extractor", flat.get("extractor")),
         "webpage_url": info.get("webpage_url"),
+        "speaker_structure": source.get("speaker_structure", ""),
+        "primary_voice_gender": source.get("primary_voice_gender", ""),
+        "speaker_global_id": None,
+        "speaker_identity_quality": "unassigned_metadata_stage",
+        "license": source.get("license") or None,
+        "rights_status": source.get("rights_status", "unknown_do_not_train"),
+        "rights_evidence_url": source.get("rights_evidence_url") or None,
+        "audio_available": False,
+        "audio_ref": None,
+        "sample_rate": None,
+        "audio_fingerprint": None,
+        "cleanliness": None,
+        "snr_proxy_db": None,
+        "music_score": None,
+        "noise_score": None,
+        "clipping_fraction": None,
+        "silence_fraction": None,
         "notes": source.get("notes", ""),
         "error": error,
     }
@@ -147,6 +185,25 @@ def read_sources(
     if exclude_channel_ids:
         rows = [row for row in rows if row.get("channel_id") not in exclude_channel_ids]
     return rows
+
+
+def read_excluded_video_ids(paths: list[Path]) -> set[str]:
+    ids: set[str] = set()
+    for path in paths:
+        if path.suffix.lower() == ".jsonl":
+            with path.open(encoding="utf-8") as f:
+                for line in f:
+                    if line.strip():
+                        video_id = json.loads(line).get("video_id")
+                        if video_id:
+                            ids.add(str(video_id))
+        else:
+            with path.open(encoding="utf-8") as f:
+                for line in f:
+                    value = line.strip().split()[-1] if line.strip() else ""
+                    if value:
+                        ids.add(value)
+    return ids
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -201,10 +258,18 @@ def main() -> int:
     parser.add_argument("--sources", default=str(ROOT / "sources" / "podcast_channel_candidates.tsv"))
     parser.add_argument("--out", default=str(ROOT / "manifests" / "bronze" / "youtube_podcast_bronze_metadata.jsonl"))
     parser.add_argument("--summary", default=str(ROOT / "manifests" / "bronze" / "youtube_podcast_bronze_summary.tsv"))
+    parser.add_argument("--run-metadata", type=Path)
     parser.add_argument("--per-channel", type=int, default=25)
     parser.add_argument("--priorities", default="high")
     parser.add_argument("--include-channel-ids", default="")
     parser.add_argument("--exclude-channel-ids", default="")
+    parser.add_argument(
+        "--exclude-video-ids",
+        type=Path,
+        action="append",
+        default=[],
+        help="JSONL ledgers or text/yt-dlp archive files containing prior video IDs",
+    )
     parser.add_argument("--flat-timeout", type=int, default=90)
     parser.add_argument("--video-timeout", type=int, default=90)
     args = parser.parse_args()
@@ -213,17 +278,35 @@ def main() -> int:
     include_channel_ids = {p.strip() for p in args.include_channel_ids.split(",") if p.strip()} or None
     exclude_channel_ids = {p.strip() for p in args.exclude_channel_ids.split(",") if p.strip()} or None
     sources = read_sources(Path(args.sources), priorities, include_channel_ids, exclude_channel_ids)
+    excluded_video_ids = read_excluded_video_ids(args.exclude_video_ids)
+    source_revision = sha256_file(Path(args.sources))
+    exclusion_revisions = [
+        {"path": str(path.resolve()), "sha256": sha256_file(path)} for path in args.exclude_video_ids
+    ]
     rows: list[dict[str, Any]] = []
-    seen: set[str] = set()
+    seen: set[str] = set(excluded_video_ids)
+    excluded_prior = 0
+    excluded_prior_ids: set[str] = set()
     now = datetime.now(timezone.utc).isoformat()
+
+    def add_contract_fields(row: dict[str, Any], source: dict[str, str]) -> None:
+        row.update(
+            {
+                "retrieved_at": now,
+                "mined_at": now,
+                "pipeline_version": PIPELINE_VERSION,
+                "source_manifest_revision": f"sha256:{source_revision}",
+                "rights_status": source.get("rights_status", "unknown_do_not_train"),
+                "rights_evidence_url": source.get("rights_evidence_url") or None,
+            }
+        )
 
     for source in sources:
         print(f"source={source.get('name')} limit={args.per_channel}", file=sys.stderr)
         try:
             entries = flat_entries(source["url"], args.per_channel, args.flat_timeout)
         except Exception as exc:
-            rows.append(
-                {
+            row = {
                     "bronze_id": "",
                     "video_id": "",
                     "source_url": source.get("url", ""),
@@ -241,16 +324,21 @@ def main() -> int:
                     "translated_auto_caption_langs": "",
                     "has_nepali_caption": False,
                     "video_language": "",
+                    "speaker_structure": source.get("speaker_structure", ""),
+                    "primary_voice_gender": source.get("primary_voice_gender", ""),
                     "notes": source.get("notes", ""),
                     "error": f"flat_playlist:{type(exc).__name__}:{exc}",
-                    "mined_at": now,
                 }
-            )
+            add_contract_fields(row, source)
+            rows.append(row)
             continue
 
         for flat in entries:
             video_id = flat.get("id")
             if not video_id or video_id in seen:
+                if video_id in excluded_video_ids:
+                    excluded_prior += 1
+                    excluded_prior_ids.add(video_id)
                 continue
             seen.add(video_id)
             try:
@@ -258,13 +346,39 @@ def main() -> int:
                 row = row_from_info(source, flat, info)
             except Exception as exc:
                 row = row_from_info(source, flat, None, f"video_info:{type(exc).__name__}:{exc}")
-            row["mined_at"] = now
+            add_contract_fields(row, source)
             rows.append(row)
 
     write_jsonl(Path(args.out), rows)
     write_summary(Path(args.summary), rows)
-    print(f"wrote {len(rows)} rows to {args.out}")
+    run_metadata = args.run_metadata or Path(str(args.out) + ".run.json")
+    run_record = {
+        "status": "complete_with_row_errors" if any(row.get("error") for row in rows) else "complete",
+        "pipeline_version": PIPELINE_VERSION,
+        "host": socket.gethostname(),
+        "started_at": now,
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "source_manifest": str(Path(args.sources).resolve()),
+        "source_manifest_sha256": source_revision,
+        "exclusion_ledgers": exclusion_revisions,
+        "exclusion_ids_loaded": len(excluded_video_ids),
+        "prior_videos_excluded": len(excluded_prior_ids),
+        "prior_video_ids_excluded": sorted(excluded_prior_ids),
+        "selected_channel_ids": sorted(source.get("channel_id", "") for source in sources),
+        "per_channel_limit": args.per_channel,
+        "output_rows": len(rows),
+        "error_rows": sum(bool(row.get("error")) for row in rows),
+        "out": str(Path(args.out).resolve()),
+        "summary": str(Path(args.summary).resolve()),
+    }
+    run_metadata.parent.mkdir(parents=True, exist_ok=True)
+    run_metadata.write_text(json.dumps(run_record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(
+        f"wrote {len(rows)} rows to {args.out}; "
+        f"excluded_prior={excluded_prior} exclusion_ids={len(excluded_video_ids)}"
+    )
     print(f"wrote summary to {args.summary}")
+    print(f"wrote run metadata to {run_metadata}")
     return 0
 
 

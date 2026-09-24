@@ -1,0 +1,78 @@
+{
+  "version": "nepali_emotion_asr_frozen_v6_manifest_v1",
+  "auditor_version": "emotion_asr_inventory_auditor_v2",
+  "repository": "voidash/nepali-speech-corpus-v4",
+  "revision": "46fa3071fc56b27b9f1f0f6a102585bb81606f42",
+  "artifacts": {
+    "segments": {
+      "source_path": "data/segments.parquet",
+      "sha256": "e6898ee511c77066a840d4d0e48842d89c53083b8a908e1480792fa6757e434c"
+    },
+    "speakers": {
+      "source_path": "data/speakers.parquet",
+      "sha256": "9701e7e6cc2e2a465ace338cc58172ba59d1059b4b6ed1b3083078cf3d0a190f"
+    }
+  },
+  "policies": {
+    "parent_source_policy": {
+      "path": "audio_cleaning/sources/queryable_source_policy_v7.json",
+      "version": "queryable_source_policy_v7",
+      "sha256": "d995590cc2c1c8f675a074927d8a3471f1ec3b8cf54a6be9fd6a6e505dd4822b"
+    },
+    "asr_source_policy": {
+      "path": "audio_cleaning/sources/nepali_emotion_asr_source_policy_v1.json",
+      "version": "nepali_emotion_asr_source_policy_v1",
+      "sha256": "20afb181364f481b5bfd1b192dbaca7067ab98a38ef1809b89c2c02489378f06"
+    }
+  },
+  "implementation": {
+    "auditor": {
+      "path": "audio_cleaning/scripts/audit_emotion_asr_inventory.py",
+      "sha256": "efb26b681c391ac67b43271763470c464e6fed917507324c033b1fb0d02333f3"
+    },
+    "contract": {
+      "path": "audio_cleaning/asr_contract.py",
+      "sha256": "527cec36dce964aac28f26de546e305f3bd53bed9f1006074fd3459af88eee34"
+    },
+    "schema": {
+      "path": "audio_cleaning/schemas/emotion_asr_segment_v1.schema.json",
+      "sha256": "a6d2bbdb580e62d3c125d5be28ab8d000235abc0d7f6a62392db9ffeee86af8b"
+    },
+    "program_config": {
+      "path": "audio_cleaning/sources/nepali_emotion_asr_program_v1.json",
+      "sha256": "935b0fb85976213d38128394eda323dce1fee02647170107819d6cb996c0cdbc"
+    }
+  },
+  "expected_baseline": {
+    "segment_rows": 791762,
+    "segment_duration_sum_hours": 1773.804584,
+    "speaker_index_rows": 4607,
+    "source_count": 10,
+    "by_source": {
+      "youtube": {"rows": 464184, "hours": 1081.730891},
+      "youtube_chirp2": {"rows": 50616, "hours": 248.441986},
+      "openslr54": {"rows": 157905, "hours": 154.637111},
+      "indicvoices_r": {"rows": 42276, "hours": 103.573483},
+      "shunyalabs": {"rows": 36360, "hours": 91.542546},
+      "bijay13_codeswitch": {"rows": 7624, "hours": 34.552001},
+      "biplov_tts": {"rows": 19290, "hours": 30.452238},
+      "pujanpaudel": {"rows": 8207, "hours": 22.064526},
+      "amitpant7": {"rows": 2650, "hours": 3.404901},
+      "kshitiz": {"rows": 2650, "hours": 3.404901}
+    },
+    "by_source_rights_status": {
+      "permission_required": {"rows": 514800, "hours": 1330.172877},
+      "redistributable": {"rows": 157905, "hours": 154.637111},
+      "research_only": {"rows": 42276, "hours": 103.573483},
+      "unknown_do_not_train": {"rows": 76781, "hours": 185.421113}
+    },
+    "speaker_integrity": {
+      "segment_distinct_speaker_ids": 80507,
+      "speaker_index_rows": 4607,
+      "segment_speaker_ids_resolved_in_index": 3726,
+      "segment_speaker_ids_unresolved": 76781,
+      "speaker_index_ids_unreferenced_by_segments": 881,
+      "segment_rows_without_speaker_id": 50616
+    }
+  }
+}
