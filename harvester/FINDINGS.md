@@ -66,12 +66,30 @@ had succeeded minutes earlier.
 Consequences now baked into the code:
 
 - `concurrency_per_host` default dropped **4 → 2**.
-- `sleep_interval_sec` raised **1 → 3** (max 5 → 12).
-- New `max_videos_per_host_per_hour: 8`, enforced by a rolling per-IP window in the
-  `hosts` table. A worker that exhausts the budget idles instead of burning the IP.
+- `sleep_interval_sec` raised **1 → 3** (max 5 → 12), with per-request jitter.
+- **One shared `max_requests_per_host_per_hour: 40`**, drawn down by *both* probe and
+  download and enforced by a rolling per-IP window in the `hosts` table. YouTube
+  rate-limits the IP, not the stage, so separate budgets would only let the two stages
+  ban each other. A worker that exhausts the budget idles instead of burning the IP.
 - `cooldown_sec` raised **900 → 1800**.
 - On a block, the video is returned to the queue **without** counting a failed attempt —
-  it did nothing wrong — and the *host* is cooled down.
+  it did nothing wrong — and the *host* is cooled down. The rest of the in-flight batch
+  is aborted, since every remaining request from that IP is doomed anyway.
+
+### Probe was the real culprit (PR #1 review)
+
+The first version of this paced **download** carefully and left **probe** completely
+unpaced: 8 threads by default, no host selection, no budget, no cooldown on a block, and
+no abort. That is backwards — probe runs at the *higher* volume, because every discovered
+video is probed but only the survivors are downloaded.
+
+The measured ban supports this reading: it followed **~82 probes at 8–10 threads** and
+then only ~13 download attempts. The probe burst is the more likely trigger.
+
+Probe now gets exactly the same protections as download: host selection that honours
+cooldowns, the shared hourly budget, jittered pacing, thread count clamped to
+`concurrency_per_host`, cooldown-on-block, and abort-the-batch. Caught in review by
+@voidash.
 
 **Throughput is therefore set by egress IPs, not bandwidth or GPUs.** At 8 videos/hour/IP
 and ~1.9 audio-hours per video, one IP sustains roughly **350 audio-hours/day**. Reaching

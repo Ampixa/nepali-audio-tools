@@ -22,9 +22,11 @@ download:
   concurrency_per_host: 2
   sleep_interval_sec: 3.0
   max_sleep_interval_sec: 12.0
-  # Rolling per-IP hourly cap, enforced in the hosts table. The observed wall came at
-  # ~11-12 videos with no pacing; 8/hour keeps an IP usable all day.
-  max_videos_per_host_per_hour: 8
+  # ONE shared hourly ceiling on YouTube requests per egress IP, drawn down by BOTH
+  # probe and download -- YouTube rate-limits the IP, not the stage. Sized from the
+  # observed wall (~95 requests from one IP in minutes). Probe is the higher-volume
+  # consumer: everything is probed, only survivors are downloaded.
+  max_requests_per_host_per_hour: 40
   cooldown_sec: 1800
   # Authentication is the remedy YouTube's own error points at. Set ONE of these to push
   # past the unauthenticated rate limit. Use a THROWAWAY account -- cookie-authenticated

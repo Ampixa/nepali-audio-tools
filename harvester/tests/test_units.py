@@ -372,3 +372,93 @@ def test_bot_wall_text_is_classified_as_blocking():
                 "Sign in to confirm you're not a bot",
                 "unable to download video data: HTTP Error 403: Forbidden"):
         assert isinstance(classify_error(msg), BlockedError), msg
+
+
+# --- probe pacing (PR #1 review: probe could get the IP banned) ---------------
+
+def _probe_cfg(**over):
+    cfg = Config()
+    base = {"sleep_interval_sec": 0, "cooldown_sec": 1800,
+            "max_requests_per_host_per_hour": 40, "concurrency_per_host": 2}
+    cfg.data["download"].update({**base, **over})
+    return cfg
+
+
+def test_probe_respects_host_cooldown(conn):
+    """Probe must not hammer an IP the download stage already got bot-walled.
+
+    Review catch: probe had no host awareness at all, so it would keep issuing metadata
+    requests from an IP that was already cooling down.
+    """
+    from harvest import probe as probe_mod
+
+    db.add_videos(conn, [{"video_id": "cooldn00000"[:11]}])
+    db.upsert_host(conn, "direct")
+    db.record_host_result(conn, "direct", ok=False, cooldown_sec=1800)
+
+    out = probe_mod.run(conn, _probe_cfg(), "w", limit=10)
+    assert out["claimed"] == 0
+    assert out.get("all_hosts_cooling") is True
+    # The video must still be waiting, not consumed.
+    assert conn.execute("SELECT status FROM videos WHERE video_id=?",
+                        ("cooldn00000"[:11],)).fetchone()["status"] == "pending:probe"
+
+
+def test_probe_and_download_share_one_request_budget(conn):
+    """YouTube limits the IP, not the stage, so separate budgets would be meaningless."""
+    from harvest import probe as probe_mod
+
+    db.add_videos(conn, [{"video_id": f"b{i:010d}"[:11]} for i in range(10)])
+    db.upsert_host(conn, "direct")
+    # Download already spent the hour's allowance.
+    db.record_host_use(conn, "direct", 40)
+
+    out = probe_mod.run(conn, _probe_cfg(), "w", limit=10)
+    assert out["claimed"] == 0
+    assert out.get("hourly_budget_exhausted") is True
+
+
+def test_probe_never_outpaces_download_concurrency(conn, monkeypatch):
+    """A --threads value above concurrency_per_host is clamped, not honoured."""
+    from harvest import probe as probe_mod
+
+    db.add_videos(conn, [{"video_id": f"t{i:010d}"[:11]} for i in range(4)])
+    monkeypatch.setattr(probe_mod, "probe_one",
+                        lambda y, row, cfg, stop=None: {
+                            "video_id": row["video_id"], "action": "reject",
+                            "reason": "stub"})
+    out = probe_mod.run(conn, _probe_cfg(concurrency_per_host=2), "w",
+                        limit=4, threads=16)
+    assert out["threads"] == 2, f"asked for 16 threads, got {out['threads']}"
+
+
+def test_probe_block_cools_host_and_requeues_without_penalty(conn, monkeypatch):
+    """A bot wall is the IP's fault, not the video's.
+
+    Before the fix, probe routed a block through db.fail(): it charged the video an
+    attempt (eventually dead-lettering an innocent video) and never cooled the IP down.
+    """
+    from harvest import probe as probe_mod
+
+    vids = [f"k{i:010d}"[:11] for i in range(6)]
+    db.add_videos(conn, [{"video_id": v} for v in vids])
+    db.upsert_host(conn, "direct")
+
+    def fake_probe(y, row, cfg, stop=None):
+        if stop is not None and stop.is_set():
+            return {"video_id": row["video_id"], "action": "aborted"}
+        return {"video_id": row["video_id"], "action": "blocked",
+                "detail": "Sign in to confirm you’re not a bot"}
+
+    monkeypatch.setattr(probe_mod, "probe_one", fake_probe)
+    out = probe_mod.run(conn, _probe_cfg(), "w", limit=6)
+
+    assert out.get("blocked", 0) >= 1
+    # Host cooled down, so the next call declines to probe at all.
+    assert db.pick_host(conn) is None
+    # Every video back in the queue with no attempt charged against it.
+    for v in vids:
+        row = conn.execute("SELECT status, attempts FROM videos WHERE video_id=?",
+                           (v,)).fetchone()
+        assert row["status"] == "pending:probe", (v, row["status"])
+        assert row["attempts"] <= 1, (v, row["attempts"])

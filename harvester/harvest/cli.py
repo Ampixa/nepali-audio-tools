@@ -237,8 +237,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("probe", help="per-video metadata, captions, audio language")
     s.add_argument("--limit", type=int, default=100)
-    s.add_argument("--threads", type=int, default=8,
-                   help="probe is network-bound; one at a time is pointlessly slow")
+    s.add_argument("--threads", type=int,
+                   help="default: download.concurrency_per_host. Clamped to it -- probing "
+                        "harder than we download from the same IP is what gets it banned.")
     s.set_defaults(func=cmd_probe)
 
     s = sub.add_parser("download", help="fetch audio")

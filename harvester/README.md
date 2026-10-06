@@ -121,8 +121,11 @@ python -m harvest.cli --work $WORK probe --limit 500 --threads 8
 python -m harvest.cli --work $WORK download --forever
 ```
 
-`download --forever` drains the queue and respects the per-IP hourly budget, idling when
-it is spent. Run one worker per egress IP.
+Both stages draw from **one shared per-IP hourly request budget** (`max_requests_per_host_per_hour`,
+default 40) and honour the same cooldowns — YouTube rate-limits the IP, not the stage.
+Probe is the higher-volume consumer (everything is probed, only survivors are
+downloaded), so its thread count is clamped to `concurrency_per_host`. Both idle rather
+than overspend the budget. Run one worker per egress IP.
 
 **If you get bot-walled** (`Sign in to confirm you're not a bot`), the worker cools that
 IP down on its own and requeues the video without penalising it. To push throughput

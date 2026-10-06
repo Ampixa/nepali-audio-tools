@@ -102,7 +102,7 @@ def run(conn, layout: Layout, cfg: Config, worker: str, limit: int = 50,
 
     # Respect the rolling hourly budget for this IP. Bursting past it is precisely what
     # produced the measured bot wall at ~11 unpaced videos.
-    per_hour = int(dl.get("max_videos_per_host_per_hour", 8))
+    per_hour = int(dl.get("max_requests_per_host_per_hour", 40))
     budget = db.host_budget_left(conn, host["host_id"], per_hour)
     if budget <= 0:
         LOG.info("host %s has spent its hourly budget (%d); idling",

@@ -52,9 +52,15 @@ DEFAULTS: dict[str, Any] = {
         "probe_enabled": True,
         "sleep_interval_sec": 3.0,
         "max_sleep_interval_sec": 12.0,
-        # Hard ceiling per egress IP per hour. The observed wall came at ~11-12 videos
-        # with no pacing; staying well under that is what keeps an IP usable all day.
-        "max_videos_per_host_per_hour": 8,
+        # ONE shared ceiling on YouTube requests per egress IP per hour, drawn down by
+        # BOTH probe and download. YouTube rate-limits the IP, not the stage, so separate
+        # budgets would just let the two stages ban each other.
+        #
+        # Sized from the observed wall: ~82 probes plus ~13 download attempts (~95
+        # requests) from one IP in a few minutes triggered it. 40/hour leaves real
+        # headroom. Probe is the higher-volume consumer -- everything gets probed, only
+        # what passes gets downloaded -- so it is the stage most likely to burn the IP.
+        "max_requests_per_host_per_hour": 40,
         # Authentication is the remedy YouTube's own error points at. Either a cookies
         # file exported from a logged-in browser, or "chrome"/"firefox[:profile]" to read
         # them live. Use a throwaway account: cookies can get the account flagged.

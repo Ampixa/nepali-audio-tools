@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import json
 import logging
+import random
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
@@ -43,9 +45,18 @@ REJECT_AUDIO_LANGS = {"hi", "en", "ur", "bn", "ta", "te", "mr", "gu", "pa", "zh"
                       "es", "fr", "de", "ru", "ja", "ko", "id", "th", "vi"}
 
 
-def probe_one(y: YtDlp, row: Any, cfg: Config) -> dict[str, Any]:
+def probe_one(y: YtDlp, row: Any, cfg: Config,
+              stop: threading.Event | None = None) -> dict[str, Any]:
     """Fetch and interpret one video's metadata. Never raises; returns a verdict dict."""
     vid = row["video_id"]
+    # A bot wall is IP-wide, so once one worker sees it every request still in flight is
+    # doomed and each one digs the hole deeper. Bail out instead of finishing the batch.
+    if stop is not None and stop.is_set():
+        return {"video_id": vid, "action": "aborted"}
+    # Jitter so N threads do not fire simultaneously on the same IP.
+    sleep = float(cfg.get("download.sleep_interval_sec", 3.0))
+    if sleep > 0:
+        time.sleep(random.uniform(0, sleep))
     try:
         info, client = y.video_info(vid)
     except PermanentError as exc:
@@ -123,31 +134,82 @@ def probe_one(y: YtDlp, row: Any, cfg: Config) -> dict[str, Any]:
     }
 
 
-def run(conn, cfg: Config, worker: str, limit: int = 100, threads: int = 8) -> dict[str, Any]:
-    """Probe up to `limit` videos. Returns a stats dict."""
+def run(conn, cfg: Config, worker: str, limit: int = 100,
+        threads: int | None = None) -> dict[str, Any]:
+    """Probe up to `limit` videos, paced against the egress IP's hourly budget.
+
+    Probe is the stage most likely to get an IP banned: every discovered video is probed
+    but only the survivors are downloaded, so it runs at the higher volume. It therefore
+    gets exactly the same protections as the download stage -- host selection, the shared
+    hourly budget, cooldown on a block, and abort-the-batch -- rather than the unpaced
+    thread pool it started with.
+    """
+    dl = cfg["download"]
     db.reclaim_stale(conn, STAGE, cfg.get("runtime.stale_claim_sec", 3600))
+
+    # Honour cooldowns: without this, probe happily hammers an IP that the download
+    # stage has already had bot-walled.
+    host = db.pick_host(conn)
+    if host is None:
+        db.upsert_host(conn, "direct", "direct")
+        host = db.pick_host(conn)
+    if host is None:
+        LOG.warning("every egress host is cooling down; not probing")
+        return {"claimed": 0, "all_hosts_cooling": True}
+
+    per_hour = int(dl.get("max_requests_per_host_per_hour", 40))
+    budget = db.host_budget_left(conn, host["host_id"], per_hour)
+    if budget <= 0:
+        LOG.info("host %s has spent its hourly request budget (%d); idling",
+                 host["host_id"], per_hour)
+        return {"claimed": 0, "host": host["host_id"], "hourly_budget_exhausted": True}
+    limit = min(limit, budget)
+
+    # Never probe more aggressively than we download from the same IP.
+    if threads is None:
+        threads = int(dl.get("concurrency_per_host", 2))
+    threads = max(1, min(threads, int(dl.get("concurrency_per_host", 2))))
+
     rows = db.claim(conn, STAGE, worker, limit)
     if not rows:
         return {"claimed": 0}
+    db.record_host_use(conn, host["host_id"], len(rows))
 
-    y = YtDlp(cfg["download"])
-    stats: dict[str, int] = {"claimed": len(rows)}
+    y = YtDlp(dl, proxy=host["proxy_url"], cookiefile=dl.get("cookiefile"))
+    stop = threading.Event()
+    stats: dict[str, Any] = {"claimed": len(rows), "host": host["host_id"],
+                             "threads": threads, "hourly_budget_left_before": budget}
     t0 = time.monotonic()
 
     with ThreadPoolExecutor(max_workers=threads) as pool:
-        futs = {pool.submit(probe_one, y, r, cfg): r for r in rows}
+        futs = {pool.submit(probe_one, y, r, cfg, stop): r for r in rows}
         for fut in as_completed(futs):
             v = fut.result()
             vid, action = v["video_id"], v["action"]
             stats[action] = stats.get(action, 0) + 1
+
             if action == "accept":
                 db.complete(conn, vid, STAGE, **v["fields"])
             elif action == "reject":
                 db.reject(conn, vid, STAGE, v["reason"])
                 stats[f"reject_{v['reason']}"] = stats.get(f"reject_{v['reason']}", 0) + 1
+            elif action in ("blocked", "aborted"):
+                # The video did nothing wrong -- the IP did. Requeue it without
+                # charging an attempt, and stop the rest of the batch.
+                if action == "blocked":
+                    stop.set()
+                    db.record_host_result(conn, host["host_id"], ok=False,
+                                          cooldown_sec=dl["cooldown_sec"])
+                conn.execute(
+                    "UPDATE videos SET status=?, worker=NULL, "
+                    "attempts=MAX(0,attempts-1), last_error=? WHERE video_id=?",
+                    (f"pending:{STAGE}", (v.get("detail") or action)[:2000], vid))
             else:
                 db.fail(conn, vid, STAGE, v.get("detail", action),
-                        cfg.get("download.max_attempts", 3))
+                        dl.get("max_attempts", 3))
+
+    if stats.get("accept"):
+        db.record_host_result(conn, host["host_id"], ok=True)
 
     elapsed = time.monotonic() - t0
     stats["elapsed_sec"] = round(elapsed, 1)
@@ -155,5 +217,8 @@ def run(conn, cfg: Config, worker: str, limit: int = 100, threads: int = 8) -> d
     captioned = conn.execute(
         "SELECT COUNT(*) AS n FROM videos WHERE has_native_ne_caption=1").fetchone()["n"]
     stats["native_caption_videos_total"] = captioned
+    if stats.get("blocked"):
+        LOG.warning("probe: bot wall on host %s; cooling down %ss and aborting batch",
+                    host["host_id"], dl["cooldown_sec"])
     LOG.info("probe: %s", {k: v for k, v in stats.items() if not k.startswith("reject_")})
     return stats
