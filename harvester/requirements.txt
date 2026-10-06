@@ -1,0 +1,11 @@
+# Core: discovery, download, state store. No GPU, no torch.
+# This set alone runs the whole harvest side, so download boxes stay small.
+yt-dlp>=2026.9.1
+PyYAML==6.0.2
+huggingface_hub==0.26.5
+hf_transfer==0.1.8
+pyarrow==18.1.0
+numpy==1.26.4
+soundfile==0.12.1
+requests==2.32.3
+pytest==8.3.4
