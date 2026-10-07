@@ -1,0 +1,14 @@
+# Postprocessing only. Install AFTER torch/torchaudio (setup.sh pins the CUDA build).
+# Kept separate from requirements.txt so a download-only box never pulls ~3 GB of CUDA.
+transformers==4.46.3
+librosa==0.10.2.post1
+praat-parselmouth==0.4.5
+scikit-learn==1.5.2
+scipy==1.14.1
+speechbrain==1.0.3
+# Sortformer diarization + TitaNet speaker embeddings.
+nemo_toolkit[asr]==2.7.0
+# Cross-channel speaker search: agglomerative is O(N^2) and will not survive ~6M segments.
+faiss-cpu==1.9.0
+silero-vad==5.1.2
+wandb==0.19.1

@@ -1,0 +1,67 @@
+# Harvester configuration. Every key here overrides harvest/config.py DEFAULTS;
+# anything omitted keeps its default. Pass with --config or HARVEST_CONFIG=.
+#
+# Only the values worth revisiting per-deployment are spelled out. See
+# harvest/config.py for the full set and what each one does.
+
+discovery:
+  # Shorts and clips are not worth the per-video overhead; 6h+ is usually a 24/7
+  # livestream rebroadcast rather than usable speech.
+  min_duration_sec: 120
+  max_duration_sec: 21600
+  max_videos_per_channel: 5000
+  # Raise toward 0.7 if too much Hindi leaks through; lower toward 0.45 if Nepali
+  # channels with English metadata are being dropped. Audio LID is the real check.
+  min_channel_p_nepali: 0.55
+  min_video_p_nepali: 0.40
+
+download:
+  # MEASURED on 2026-10-06, see FINDINGS.md. A burst at concurrency 4 sustained ~700
+  # audio-hours/wall-hour, but the IP was bot-walled after 11 unpaced videos and the
+  # block is IP-wide. Pacing beats peak throughput: a blocked IP yields nothing.
+  concurrency_per_host: 2
+  sleep_interval_sec: 3.0
+  max_sleep_interval_sec: 12.0
+  # ONE shared hourly ceiling on YouTube requests per egress IP, drawn down by BOTH
+  # probe and download -- YouTube rate-limits the IP, not the stage. Sized from the
+  # observed wall (~95 requests from one IP in minutes). Probe is the higher-volume
+  # consumer: everything is probed, only survivors are downloaded.
+  max_requests_per_host_per_hour: 40
+  cooldown_sec: 1800
+  # Authentication is the remedy YouTube's own error points at. Set ONE of these to push
+  # past the unauthenticated rate limit. Use a THROWAWAY account -- cookie-authenticated
+  # scraping can get an account flagged.
+  cookiefile: null
+  cookies_from_browser: null     # e.g. chrome | firefox | chrome:ProfileName
+  # Ordered by what was MEASURED to work on yt-dlp 2026.09, not by the PO Token Guide.
+  # Only "default" (yt-dlp picks) and "visionos" return audio formats; tv/web_embedded/
+  # mweb return none. Re-run `harvest.cli diagnose` after any yt-dlp upgrade.
+  client_ladder: [default, visionos, mweb, tv_simply]
+  # bgutil provider in HTTP server mode, used only by the token-requiring fallbacks.
+  # Keep this on loopback: the default 0.0.0.0 binding had a disclosed RCE.
+  pot_provider_url: http://127.0.0.1:4416
+  # Fetch 60s and language-check it before committing to a full download. Download is
+  # the project bottleneck and roughly half of all candidates get rejected anyway.
+  probe_enabled: true
+  probe_first_sec: 60
+
+diarize:
+  model: nvidia/diar_streaming_sortformer_4spk-v2.1
+  latency_preset: offline      # best RTF; the streaming presets are for live use
+
+gate:
+  # Inherited from qpipe/stage_build.py:32-34. These are TRIAGE BANDS, not calibrated
+  # against human review. Run the listening pack and recalibrate before trusting the
+  # clean/moderate split, then set calibrated: true.
+  music_noisy_threshold: 0.20
+  snr_clean_db: 25.0
+  snr_moderate_db: 12.0
+  calibrated: false
+
+speakers:
+  within_video_threshold: 0.45
+  within_channel_threshold: 0.30
+  # Deliberately null. A guessed loose threshold is what collapsed chirp2 into one
+  # mega-cluster. This must come from the calibration sweep.
+  cross_channel_threshold: null
+  target_false_merge_rate: 0.01

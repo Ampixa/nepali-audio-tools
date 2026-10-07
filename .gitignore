@@ -42,3 +42,8 @@ paralinguistic_pipeline/data/interim/*
 paralinguistic_pipeline/data/annotations/*
 !paralinguistic_pipeline/data/annotations/.gitkeep
 !paralinguistic_pipeline/data/annotations/example.jsonl
+
+# Harvester runtime
+harvester/.venv/
+harvester/work/
+harvester/.pytest_cache/
