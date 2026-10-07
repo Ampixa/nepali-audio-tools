@@ -1,5 +1,7 @@
 # Nepali YouTube harvester
 
+> **Downloading across many machines** (coordinator + workers, the `ne-orig` rule, one command to join): see [`swarm/README.md`](swarm/README.md).
+
 Discovery → download → postprocess → publish, built to add ~13,000 net hours of Nepali
 speech to the ~7,000 the corpus already holds.
 

@@ -1,0 +1,15 @@
+# harvester/swarm Python dependencies.
+#
+# coordinator.py, make_queue.py, label_channels.py, offload.py and process_inbox.py use the standard library only
+# (Python 3.9+). discover.py imports yt_dlp. The worker (yt_harvest.py) calls the yt-dlp *binary*; join.sh installs
+# that same pinned version into ~/.local/bin, so a worker machine does not need pip at all.
+#
+# System requirements for a worker (join.sh checks them):
+#   ffmpeg + ffprobe   transcode to 16 kHz mono Opus (not needed with --download-only)
+#   deno               yt-dlp's JavaScript runtime for YouTube's player challenges (join.sh installs it)
+#   cron, flock        keepalive (macOS has no flock; keepalive.sh falls back to Python's fcntl)
+#   rsync              only for offload.py on download-only devices
+yt-dlp==2026.8.19
+
+# tests: python -m pytest harvester/swarm/test_swarm.py   (or just: python harvester/swarm/test_swarm.py)
+pytest>=8
