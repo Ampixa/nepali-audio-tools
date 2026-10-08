@@ -1,0 +1,10 @@
+# never commit runtime state or secrets
+swarm.db*
+swarm.env
+worker_tokens.txt
+run.log*
+audio16k/
+raw/
+state/
+logs/
+manifest_*.jsonl
