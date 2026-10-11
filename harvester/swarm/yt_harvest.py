@@ -64,7 +64,10 @@ YTDLP = shutil.which("yt-dlp") or "/usr/local/bin/yt-dlp"
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FFPROBE = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
 _DENO = shutil.which("deno") or str(pathlib.Path.home() / ".deno/bin/deno")
-JS_RUNTIME = _DENO if pathlib.Path(_DENO).exists() else None
+_NODE = shutil.which("node")
+# yt-dlp needs a JS runtime for YouTube's player. deno first (what upstream recommends); node >= 20 where deno
+# has no build (32-bit ARM boards such as the Banana Pi).
+JS_RUNTIME = (("deno", _DENO) if pathlib.Path(_DENO).exists() else ("node", _NODE) if _NODE else None)
 
 # `default` only: yt-dlp's own client choice, which is what upstream tunes. Re-probed
 # anonymously 2026-09-29: mweb/web_safari are SABR-only (no audio URL), tv says "page needs
@@ -343,7 +346,7 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
     cmd = [YTDLP, "--ignore-config", "--no-warnings", "--no-progress", "--no-playlist",
            # audio-only preferred; the fallback keeps a client that exposes no separate
            # audio stream usable, and ffmpeg discards any video track at transcode.
-           "-f", "bestaudio/bestaudio*/best",
+           "-f", a.audio_format,
            "-o", str(raw / "%(id)s.%(ext)s"),
            "--retries", "1", "--socket-timeout", "30",
            "--sleep-requests", str(a.sleep_requests),
@@ -358,7 +361,7 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
         cmd += ["--match-filters", "language ~= (?i)^ne(-|$)",
                 "--match-filters", "!language"]
     if JS_RUNTIME:
-        cmd += ["--js-runtimes", f"deno:{JS_RUNTIME}"]
+        cmd += ["--js-runtimes", f"{JS_RUNTIME[0]}:{JS_RUNTIME[1]}"]
     if client != "default":
         cmd += ["--extractor-args", f"youtube:player_client={client}"]
     if a.sub_langs:
@@ -677,6 +680,9 @@ def main(argv=None) -> int:
     ap.add_argument("--download-only", action="store_true",
                     help="stop after yt-dlp: keep the raw download + captions for another machine to process "
                          "(process_inbox.py). No ffmpeg, ffprobe or caption check on this host.")
+    ap.add_argument("--audio-format", default="bestaudio/bestaudio*/best",
+                    help="yt-dlp -f selector; on a slow line e.g. '250/249/bestaudio' (Opus ~70/50 kbps): the "
+                         "audio is re-encoded to 24 kbps Opus anyway")
     ap.add_argument("--min-free-gb", type=float, default=0.0,
                     help="pause (not abort) while the run folder's disk has less than this free")
     a = ap.parse_args(argv)
@@ -710,7 +716,7 @@ def main(argv=None) -> int:
         print(f"shard {a.shard}: {len(plan):,} of plan | {len(todo):,} outstanding")
     print(f"have {state.total_hours():,.1f} h | today {state.day_hours():.1f}/{a.daily_cap_hours} h "
           f"| target {a.target_hours:,.0f} h")
-    print(f"clients {CLIENTS} | js {'deno' if JS_RUNTIME else 'NONE'} | "
+    print(f"clients {CLIENTS} | js {JS_RUNTIME[0] if JS_RUNTIME else 'NONE'} | "
           f"{a.workers} worker(s), anonymous\n", flush=True)
 
     stop = threading.Event()
