@@ -169,6 +169,8 @@ def main() -> int:
                     help="results per religious/devotional query (0 = lane off); channels hit >= "
                          "--religious-channel-min-hits times get their uploads listed (lane religious_ch)")
     ap.add_argument("--religious-channel-min-hits", type=int, default=2)
+    ap.add_argument("--religious-queries", type=Path,
+                    help="file with one search query per line, replacing the built-in RELIGIOUS_QUERIES")
     ap.add_argument("--per-channel", type=int, default=300, help="max uploads listed per channel")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -184,7 +186,9 @@ def main() -> int:
             d.log(f"child lane: {len(child_ch)} channels with >= {args.child_channel_min_hits} hits -> expanding")
             d.channel_lane(child_ch, "child_ch", True)
         if args.religious_searches > 0:
-            hits = d.search_lane(RELIGIOUS_QUERIES, "religious", args.religious_searches, False)
+            queries = ([q.strip() for q in args.religious_queries.open(encoding="utf-8") if q.strip()]
+                       if args.religious_queries else RELIGIOUS_QUERIES)
+            hits = d.search_lane(queries, "religious", args.religious_searches, False)
             d.playlistend = args.per_channel
             rel_ch = sorted((h for h in hits.values() if h["n"] >= args.religious_channel_min_hits), key=lambda h: -h["n"])
             d.log(f"religious lane: {len(rel_ch)} channels with >= {args.religious_channel_min_hits} hits -> expanding")
