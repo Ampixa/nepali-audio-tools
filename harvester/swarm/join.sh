@@ -1,8 +1,12 @@
 #!/bin/sh
 # Join the ampixa YouTube download swarm: one gentle worker on this machine's internet connection.
 #
-#   curl -fsSL "$SWARM_URL/join.sh" | SWARM_URL=https://... SWARM_TOKEN=... sh     (any machine)
-#   SWARM_URL=https://... SWARM_TOKEN=... sh harvester/swarm/join.sh            (from a repo checkout)
+#   curl -fsSL https://swarm.ampixa.com/join.sh | sh                 (any machine; no token needed)
+#   sh harvester/swarm/join.sh                                         (from a repo checkout)
+#
+# Joining is open: without SWARM_TOKEN the machine registers itself (one worker per internet connection) and keeps
+# the token it is given; re-running reuses it. Optional: SWARM_NAME (a-z 0-9 _ -, else one is generated) and
+# SWARM_CONTACT (an email or phone so we can credit you or reach you if something goes wrong).
 #
 # Linux or macOS, no sudo. Installs yt-dlp + deno (or uses node >= 20 on 32-bit ARM) into your home folder, fetches
 # the worker from the coordinator, keeps the token in ~/ampixa-swarm/swarm.env (readable only by you) and adds two
@@ -13,8 +17,8 @@
 # One machine per internet connection: a second worker on the same connection only gets both blocked sooner.
 set -eu
 YTDLP_VERSION=2026.08.19
-: "${SWARM_URL:?set SWARM_URL}"
-: "${SWARM_TOKEN:?set SWARM_TOKEN}"
+SWARM_URL="${SWARM_URL:-https://swarm.ampixa.com}"
+SWARM_TOKEN="${SWARM_TOKEN:-}"
 DIR="${SWARM_DIR:-$HOME/ampixa-swarm}"
 BIN="$HOME/.local/bin"
 COUNTRY="${SWARM_COUNTRY-NP}"
@@ -89,8 +93,22 @@ for f in yt_harvest.py submit.py pack_stage.py; do
     "$PY" -m py_compile "$DIR/$f" || die "$f does not compile on $PY"
 done
 
-code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SWARM_TOKEN" "$SWARM_URL/status")
-[ "$code" = 200 ] || die "coordinator rejected this token (HTTP $code); ask for a new one"
+# The token is this machine's ID with the coordinator: reuse the one from an earlier join, or register.
+if [ -z "$SWARM_TOKEN" ] && [ -f "$DIR/swarm.env" ]; then
+    SWARM_TOKEN=$(sed -n "s/^export SWARM_TOKEN=['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\}\$/\1/p" "$DIR/swarm.env")
+fi
+if [ -z "$SWARM_TOKEN" ]; then
+    say "registering this machine with $SWARM_URL: it will download public YouTube audio that has"
+    say "YouTube's Nepali captions, for Ampixa's Nepali speech dataset (see harvester/swarm/README.md)"
+    body=$("$PY" -c 'import json, os; print(json.dumps({"name": os.environ.get("SWARM_NAME", ""), "contact": os.environ.get("SWARM_CONTACT", "")}))')
+    resp=$(curl -s --retry 3 -X POST -H 'Content-Type: application/json' --data "$body" "$SWARM_URL/register") ||
+        die "could not reach $SWARM_URL"
+    SWARM_TOKEN=$(printf '%s' "$resp" | "$PY" -c 'import json, sys; print(json.load(sys.stdin).get("token", ""))' 2>/dev/null || true)
+    [ -n "$SWARM_TOKEN" ] || die "registration refused: $(printf '%s' "$resp" | "$PY" -c 'import json, sys; print(json.load(sys.stdin).get("error", "?"))' 2>/dev/null || printf '%s' "$resp")"
+    say "registered as $(printf '%s' "$resp" | "$PY" -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
+fi
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SWARM_TOKEN" "$SWARM_URL/whoami")
+[ "$code" = 200 ] || die "coordinator rejected this machine's token (HTTP $code); delete $DIR/swarm.env and run again"
 
 umask 077
 cat > "$DIR/swarm.env" <<EOF

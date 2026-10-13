@@ -122,15 +122,31 @@ def test_labeller():
 
 
 # ------------------------------------------------------------------------------------------------ deliveries
-def _shard(ids, extra=()) -> bytes:
+def _opus(seconds: float, preskip: int = 312) -> bytes:
+    """Smallest bytes opus_seconds() reads: an OpusHead page and a final page carrying the granule position."""
+    first = b"OggS" + b"\0" * 22 + b"OpusHead" + bytes([1, 1]) + preskip.to_bytes(2, "little") + b"\0" * 8
+    last = b"OggS\0\4" + int(seconds * 48000 + preskip).to_bytes(8, "little") + b"\0" * 20
+    return first + b"\0" * 100 + last
+
+
+VTT_NE = "WEBVTT\nKind: captions\nLanguage: ne\n\n00:00:00.000 --> 00:00:02.000\nनमस्कार सबैलाई\n"
+
+
+def _shard(ids, extra=(), seconds=600.0, vtt=VTT_NE, meta_id=None, opus=None) -> bytes:
     import io
+    import json
     import tarfile
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tf:
-        for name in [f"{i}.{k}" for i in ids for k in ("opus", "ne-orig.vtt", "json")] + list(extra):
+        files = []
+        for i in ids:
+            files += [(f"{i}.opus", opus if opus is not None else _opus(seconds)), (f"{i}.ne-orig.vtt", vtt.encode()),
+                      (f"{i}.json", json.dumps({"id": meta_id or i}).encode())]
+        files += [(name, b"x") for name in extra]
+        for name, data in files:
             ti = tarfile.TarInfo(name)
-            ti.size = 1
-            tf.addfile(ti, io.BytesIO(b"x"))
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
     return buf.getvalue()
 
 
@@ -180,6 +196,46 @@ def test_delivery_rejects_forged_or_broken_uploads_and_leaves_nothing():
     short = b'{"id": "VOLONEOK001", "shard": "vol1-d2610130002-00000.tar"}\n'
     assert _put(c, root, "vol1-d2610130002.jsonl", short)[0] == 422
     assert c.execute("SELECT COUNT(*) FROM submitted").fetchone()[0] == 0
+
+
+def test_delivery_checks_content_not_just_structure():
+    c, root = _delivery_db()
+    name = "vol1-d2610130000-00000.tar"
+    assert _put(c, root, name, _shard(["VOLONEOK001"], seconds=60))[0] == 422          # not the whole video
+    assert _put(c, root, name, _shard(["VOLONEOK001"], opus=b"RIFF" + b"\0" * 200))[0] == 422  # not Ogg Opus
+    latin = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nhello everyone this is english\n"
+    assert _put(c, root, name, _shard(["VOLONEOK001"], vtt=latin))[0] == 422           # caption not Nepali
+    assert _put(c, root, name, _shard(["VOLONEOK001"], vtt="garbage"))[0] == 422       # not WebVTT
+    assert _put(c, root, name, _shard(["VOLONEOK001"], meta_id="VOLONEOK002"))[0] == 422  # metadata of another
+    assert _put(c, root, name, _shard(["VOLONEOK001"], seconds=601.5))[0] == 200       # small drift is fine
+
+
+def test_shard_bigger_than_reported_audio_is_refused_before_reading():
+    import io
+    c, root = _delivery_db()  # vol1 has 2 x 600 s undelivered -> ~5.3 MB + slack allowed
+    big = co.QUOTA_SLACK + 20_000_000
+    code, _ = co.accept_upload(c, root, 0, "vol1", "vol1-d2610130000-00000.tar", big, "0" * 64, io.BytesIO(b""))
+    assert code == 413 and not list(root.rglob("*.part"))
+
+
+def test_open_registration_one_worker_per_connection():
+    c = co.connect(pathlib.Path(tempfile.mkdtemp()) / "t.db")
+    code, a = co.register(c, "203.0.113.5", {"contact": "ram@example.com"})
+    assert code == 200 and a["name"].startswith("v-") and len(a["token"]) > 30
+    code, again = co.register(c, "203.0.113.5", {})  # same connection re-joins: same worker, fresh token
+    assert code == 200 and again["name"] == a["name"] and again["token"] != a["token"]
+    assert c.execute("SELECT COUNT(*) FROM workers").fetchone()[0] == 1
+    assert c.execute("SELECT 1 FROM workers WHERE token_sha256=?", (co.sha(a["token"]),)).fetchone() is None
+    assert co.register(c, "198.51.100.7", {"name": a["name"]})[0] == 409    # name taken
+    assert co.register(c, "198.51.100.7", {"name": "Bad Name!"})[0] == 400
+    c.execute("INSERT INTO workers(name, token_sha256, created, last_seen, last_ip) VALUES ('ours','x',0,?,?)",
+              (time.time(), "192.0.2.9"))
+    assert co.register(c, "192.0.2.9", {})[0] == 409                        # our own machine's connection
+    c.execute("UPDATE workers SET self_registered=1, created=?", (time.time(),))
+    for i in range(co.REGISTRATIONS_PER_HOUR):
+        c.execute("INSERT INTO workers(name, token_sha256, created, self_registered) VALUES (?,?,?,1)",
+                  (f"bulk{i}", f"t{i}", time.time()))
+    assert co.register(c, "198.51.100.99", {})[0] == 429
 
 
 if __name__ == "__main__":

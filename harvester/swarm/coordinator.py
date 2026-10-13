@@ -13,6 +13,12 @@ HTTPS: no Tailscale, no open ports.
 
   coordinator.py pulled WORKER TAG                              after the operator copied a submitted batch: drop
                                                                 the coordinator's copy (only complete batches)
+  coordinator.py disable-worker NAME [--enable]                 refuse a worker's token; its leases go back
+
+Joining is open: POST /register (no token, body {"name"?, "contact"?}) -> {"name", "token"}. One worker per
+internet connection (public IP, from the last X-Forwarded-For hop nginx adds); re-joining from the same connection
+re-issues that worker's token; at most REGISTRATIONS_PER_HOUR new workers per hour. The token is the machine's ID:
+leases and deliveries are bound to it.
 
 HTTP API (header "Authorization: Bearer <token>"):
   GET  /lease    200 {"id", "duration"} | 204 queue empty | 429 worker already holds MAX_HELD leases
@@ -61,6 +67,15 @@ MAX_INDEX = 20_000_000
 SHARD = re.compile(r"^(?P<w>[a-z0-9][a-z0-9_-]{1,30})-(?P<tag>d\d{10})-(?P<n>\d{5})\.tar$")
 INDEX = re.compile(r"^(?P<w>[a-z0-9][a-z0-9_-]{1,30})-(?P<tag>d\d{10})\.jsonl$")
 MEMBER = re.compile(r"^(?P<id>[A-Za-z0-9_-]{11})\.(?P<kind>opus|ne-orig\.vtt|json)$")
+NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{1,30}$")
+WORKER_COLUMNS = {"ip": "TEXT", "last_ip": "TEXT", "contact": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0",
+                  "self_registered": "INTEGER NOT NULL DEFAULT 0"}
+REGISTRATIONS_PER_HOUR = 30     # self-registration is open; this only stops a script from minting thousands
+ACTIVE_S = 7 * 86400            # a connection whose worker reported within a week "has a worker"
+BYTES_PER_HOUR = 16_000_000     # delivered audio is ~11.7 MB per hour; a shard bigger than the worker's
+QUOTA_SLACK = 50_000_000        #   undelivered "ok" hours can hold is refused before it is read
+DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+LATIN = re.compile(r"[A-Za-z]")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS videos (
   id TEXT PRIMARY KEY, duration INTEGER, channel_id TEXT, channel TEXT, category TEXT,
@@ -81,6 +96,10 @@ def connect(db: Path) -> sqlite3.Connection:
     c.execute("PRAGMA journal_mode=WAL")
     c.execute("PRAGMA synchronous=FULL")  # power cuts are routine here; a lost report means a re-download
     c.executescript(SCHEMA)
+    have = {r[1] for r in c.execute("PRAGMA table_info(workers)")}
+    for col, decl in WORKER_COLUMNS.items():  # databases created before self-registration
+        if col not in have:
+            c.execute(f"ALTER TABLE workers ADD COLUMN {col} {decl}")
     return c
 
 
@@ -188,6 +207,52 @@ def _group(rows) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------------ joining
+def register(c: sqlite3.Connection, ip: str, body: dict) -> tuple[int, dict]:
+    """Open self-registration: anyone may join, one worker per internet connection (public IP).
+
+    Re-joining from a connection that already has a self-registered worker re-issues that worker's token (the
+    machine was reinstalled); a connection that runs one of our own workers, or any other worker seen within
+    ACTIVE_S, is refused."""
+    name = str(body.get("name") or "").strip().lower()
+    contact = str(body.get("contact") or "").strip()[:200] or None
+    if name and not NAME.match(name):
+        return 400, {"error": "name: 2-31 chars of a-z 0-9 _ -"}
+    now = time.time()
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        same = c.execute("SELECT name, self_registered FROM workers WHERE disabled=0 AND "
+                         "(ip=? OR (last_ip=? AND last_seen>?)) ORDER BY self_registered DESC LIMIT 1",
+                         (ip, ip, now - ACTIVE_S)).fetchone()
+        if same and not same[1]:
+            c.execute("COMMIT")
+            return 409, {"error": "this internet connection already runs a worker; one worker per connection"}
+        token = secrets.token_urlsafe(32)
+        if same:
+            c.execute("UPDATE workers SET token_sha256=?, contact=COALESCE(?, contact), last_seen=? WHERE name=?",
+                      (sha(token), contact, now, same[0]))
+            c.execute("COMMIT")
+            return 200, {"name": same[0], "token": token,
+                         "note": "this connection already had a worker; a new token was issued for it"}
+        recent = c.execute("SELECT COUNT(*) FROM workers WHERE self_registered=1 AND created>?",
+                           (now - 3600,)).fetchone()[0]
+        if recent >= REGISTRATIONS_PER_HOUR:
+            c.execute("COMMIT")
+            return 429, {"error": "many machines are joining right now; try again in an hour"}
+        if name and c.execute("SELECT 1 FROM workers WHERE name=?", (name,)).fetchone():
+            c.execute("COMMIT")
+            return 409, {"error": f"the name {name} is taken; pick another or leave it out"}
+        while not name or c.execute("SELECT 1 FROM workers WHERE name=?", (name,)).fetchone():
+            name = "v-" + secrets.token_hex(3)
+        c.execute("INSERT INTO workers(name, token_sha256, created, last_seen, ip, last_ip, contact, self_registered) "
+                  "VALUES (?,?,?,?,?,?,?,1)", (name, sha(token), now, now, ip, ip, contact))
+        c.execute("COMMIT")
+        return 200, {"name": name, "token": token}
+    except Exception:
+        c.execute("ROLLBACK")
+        raise
+
+
 # ------------------------------------------------------------------------------------------------ submissions
 class UploadError(Exception):
     def __init__(self, code: int, msg: str):
@@ -199,36 +264,89 @@ def batch_dir(root: Path, worker: str, tag: str) -> Path:
     return root / "incoming" / worker / tag
 
 
+def opus_seconds(head: bytes, tail: bytes) -> float:
+    """Length of an Ogg Opus file from its first and last pages (last granule minus pre-skip, 48 kHz).
+    Matches ffprobe to ~10 ms on our files, with no ffmpeg on the coordinator."""
+    h = head.find(b"OpusHead")
+    if head[:4] != b"OggS" or h < 0:
+        raise ValueError("not an Ogg Opus file")
+    preskip = int.from_bytes(head[h + 10:h + 12], "little")
+    i = tail.rfind(b"OggS")
+    if i < 0 or len(tail) < i + 14:
+        raise ValueError("no final Ogg page")
+    return (int.from_bytes(tail[i + 6:i + 14], "little") - preskip) / 48000
+
+
+def caption_devanagari_share(vtt: str) -> float:
+    """Share of Devanagari among the letters of the caption text (cue timings, tags and the header excluded)."""
+    body = vtt.split("-->", 1)[1] if "-->" in vtt else ""
+    text = re.sub(r"<[^>]*>", "", "\n".join(l for l in body.splitlines() if "-->" not in l))
+    dev, lat = len(DEVANAGARI.findall(text)), len(LATIN.findall(text))
+    return dev / (dev + lat) if dev + lat else 0.0
+
+
+def check_video(tf: tarfile.TarFile, members: dict, vid: str, reported: float | None, listed: float | None):
+    """Content, not just structure: a delivery must be the real, whole video with a Nepali caption."""
+    try:
+        meta = json.loads(tf.extractfile(members[f"{vid}.json"]).read(2_000_000))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise UploadError(422, f"{vid}.json is not JSON") from exc
+    if not isinstance(meta, dict) or meta.get("id") != vid:
+        raise UploadError(422, f"{vid}.json describes another video")
+    vtt = tf.extractfile(members[f"{vid}.ne-orig.vtt"]).read(20_000_000).decode("utf-8", errors="replace")
+    if not vtt.lstrip("﻿").startswith("WEBVTT"):
+        raise UploadError(422, f"{vid}.ne-orig.vtt is not a WebVTT caption")
+    if caption_devanagari_share(vtt) < 0.5:
+        raise UploadError(422, f"{vid}.ne-orig.vtt is not mostly Devanagari")
+    m = members[f"{vid}.opus"]
+    f = tf.extractfile(m)
+    head = f.read(4096)
+    f.seek(max(0, m.size - 65536))
+    try:
+        secs = opus_seconds(head, f.read())
+    except ValueError as exc:
+        raise UploadError(422, f"{vid}.opus: {exc}") from exc
+    if reported:
+        ok = abs(secs - reported) <= max(3.0, 0.02 * reported)
+    else:  # history without a measured length: compare with YouTube's own duration
+        ok = bool(listed) and abs(secs - listed) <= 10 + 0.05 * listed
+    if not ok:
+        raise UploadError(422, f"{vid}.opus lasts {secs:.0f} s, but the video was reported as {reported or listed} s")
+
+
 def check_shard(c: sqlite3.Connection, host: str, path: Path) -> set[str]:
-    """Every member is <id>.opus / <id>.ne-orig.vtt / <id>.json, each id complete, reported ok by this worker
-    and not delivered before."""
-    kinds: dict[str, set[str]] = {}
+    """Every member is <id>.opus / <id>.ne-orig.vtt / <id>.json, each id complete, reported ok by this worker,
+    not delivered before, and its content real (check_video)."""
     try:
         with tarfile.open(path, "r:") as tf:
+            members, kinds = {}, {}
             for m in tf:
                 mm = MEMBER.match(m.name)
                 if not m.isfile() or not mm:
                     raise UploadError(422, f"unexpected tar member {m.name!r}")
-                got = kinds.setdefault(mm["id"], set())
-                if mm["kind"] in got:
+                if m.name in members:
                     raise UploadError(422, f"duplicate member {m.name!r}")
-                got.add(mm["kind"])
+                members[m.name] = m
+                kinds.setdefault(mm["id"], set()).add(mm["kind"])
+            if not kinds:
+                raise UploadError(422, "empty shard")
+            bad = [i for i, k in kinds.items() if k != {"opus", "ne-orig.vtt", "json"}]
+            if bad:
+                raise UploadError(422, f"incomplete videos (need .opus, .ne-orig.vtt, .json): {bad[:5]}")
+            ids = set(kinds)
+            marks = ",".join("?" * len(ids))
+            known = {r[0]: (r[1], r[2]) for r in c.execute(
+                f"SELECT id, seconds, duration FROM videos WHERE status='ok' AND host=? AND id IN ({marks})",
+                (host, *ids))}
+            if set(known) != ids:
+                raise UploadError(422, f"not reported ok by {host}: {sorted(ids - set(known))[:5]}")
+            dup = [r[0] for r in c.execute(f"SELECT id FROM submitted WHERE id IN ({marks})", tuple(ids))]
+            if dup:
+                raise UploadError(409, f"already delivered: {dup[:5]}")
+            for vid in sorted(ids):
+                check_video(tf, members, vid, *known[vid])
     except tarfile.TarError as exc:
         raise UploadError(422, f"not a readable tar: {exc}") from exc
-    if not kinds:
-        raise UploadError(422, "empty shard")
-    bad = [i for i, k in kinds.items() if k != {"opus", "ne-orig.vtt", "json"}]
-    if bad:
-        raise UploadError(422, f"incomplete videos (need .opus, .ne-orig.vtt, .json): {bad[:5]}")
-    ids = set(kinds)
-    marks = ",".join("?" * len(ids))
-    ok = {r[0] for r in c.execute(f"SELECT id FROM videos WHERE status='ok' AND host=? AND id IN ({marks})",
-                                  (host, *ids))}
-    if ok != ids:
-        raise UploadError(422, f"not reported ok by {host}: {sorted(ids - ok)[:5]}")
-    dup = [r[0] for r in c.execute(f"SELECT id FROM submitted WHERE id IN ({marks})", tuple(ids))]
-    if dup:
-        raise UploadError(409, f"already delivered: {dup[:5]}")
     return ids
 
 
@@ -277,6 +395,13 @@ def accept_upload(c: sqlite3.Connection, root: Path, min_free: int, host: str, n
     if final.exists():
         same = (d / (name + ".sha256")).read_text().strip() == want_sha
         return (200, {"note": "already received"}) if same else (409, {"error": "a different file has this name"})
+    if m_shard:  # a shard can only be as big as the audio this worker has reported and not yet delivered
+        undelivered = c.execute("SELECT COALESCE(SUM(seconds), 0) FROM videos WHERE status='ok' AND host=? "
+                                "AND id NOT IN (SELECT id FROM submitted)", (host,)).fetchone()[0]
+        held = sum(p.stat().st_size for b in (root / "incoming" / host).glob("*")
+                   if b.is_dir() and not (b / "COMPLETE.json").exists() for p in b.glob("*.tar"))
+        if length > undelivered / 3600 * BYTES_PER_HOUR + QUOTA_SLACK - held:
+            return 413, {"error": "larger than the audio you have reported and not yet delivered"}
     d.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(d).free - length < min_free:
         return 507, {"error": "coordinator disk is near its floor; the batch is kept on your side, retry later"}
@@ -352,10 +477,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("Bearer "):
             return None
-        row = c.execute("SELECT name FROM workers WHERE token_sha256=?", (sha(auth[7:].strip()),)).fetchone()
+        row = c.execute("SELECT name FROM workers WHERE token_sha256=? AND disabled=0",
+                        (sha(auth[7:].strip()),)).fetchone()
         if row:
-            c.execute("UPDATE workers SET last_seen=? WHERE name=?", (time.time(), row[0]))
+            c.execute("UPDATE workers SET last_seen=?, last_ip=? WHERE name=?", (time.time(), self.client_ip(), row[0]))
         return row[0] if row else None
+
+    def client_ip(self) -> str:
+        """The caller's public IP. Behind our nginx (connection from 127.0.0.1) it is the LAST X-Forwarded-For
+        entry, the one nginx itself appended; earlier entries are whatever the client claimed."""
+        peer = self.client_address[0]
+        xff = self.headers.get("X-Forwarded-For", "")
+        if peer in ("127.0.0.1", "::1") and xff:
+            return xff.split(",")[-1].strip()
+        return peer
 
     def handle_one(self, method: str):
         path = self.path.split("?", 1)[0]
@@ -372,9 +507,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return None
         c = connect(self.db)
         try:
+            if method == "POST" and path == "/register":  # open: anyone may join (one worker per connection)
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 <= n <= 4096:
+                    return self.send(400, {"error": "body must be at most 4096 bytes of JSON"})
+                try:
+                    body = json.loads(self.rfile.read(n) or b"{}")
+                except json.JSONDecodeError:
+                    return self.send(400, {"error": "invalid JSON"})
+                code, obj = register(c, self.client_ip(), body if isinstance(body, dict) else {})
+                self.log_message("register %s -> %s %s", self.client_ip(), code, obj.get("name", obj.get("error")))
+                return self.send(code, obj)
             host = self.worker(c)
             if host is None:
-                return self.send(401, {"error": "missing or unknown token"})
+                return self.send(401, {"error": "missing, unknown or disabled token"})
             if method == "GET" and path == "/lease":
                 code, obj = lease(c, host)
                 return self.send(code, obj)
@@ -455,6 +601,8 @@ def main() -> int:
     s.add_argument("--min-free-gb", type=float, default=2.0, help="refuse uploads that would leave less free")
     pl = sub.add_parser("pulled"); pl.add_argument("worker"); pl.add_argument("tag")
     pl.add_argument("--submit-dir", type=Path, default=None)
+    dw = sub.add_parser("disable-worker", help="refuse this worker's token from now on (--enable to undo)")
+    dw.add_argument("name"); dw.add_argument("--enable", action="store_true")
     im = sub.add_parser("import-submitted", help="record videos already staged another way (index .jsonl files) "
                         "as delivered by WORKER, so its submit.py never packs them again")
     im.add_argument("worker"); im.add_argument("files", nargs="+")
@@ -512,6 +660,14 @@ def main() -> int:
         print(f"marked {n} videos for {a.host}")
     elif a.cmd == "status":
         print(json.dumps(status(c), indent=1, ensure_ascii=False))
+    elif a.cmd == "disable-worker":
+        n = c.execute("UPDATE workers SET disabled=? WHERE name=?", (0 if a.enable else 1, a.name)).rowcount
+        if not n:
+            raise SystemExit(f"no worker named {a.name}")
+        if not a.enable:  # its open leases go back to the queue at once
+            c.execute("UPDATE videos SET status='queued', host=NULL, lease_until=NULL "
+                      "WHERE status='leased' AND host=?", (a.name,))
+        print(f"worker {a.name} {'enabled' if a.enable else 'disabled; its leases were returned to the queue'}")
     elif a.cmd == "import-submitted":
         rows = [r for f in a.files for r in read_jsonl(f) if VID.match(str(r.get("id", "")))
                 and r.get("host", a.worker) == a.worker]

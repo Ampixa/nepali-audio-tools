@@ -27,22 +27,30 @@ You need:
   (`sudo apt install ffmpeg` / `brew install ffmpeg`). On 32-bit ARM boards also `sudo apt install nodejs python3-venv`.
 - An internet connection **no other volunteer uses** (check `curl -s https://ifconfig.co/ip`). Two machines behind
   one router are one connection; a second one only gets both blocked sooner.
-- A token: ask us for one (we run `coordinator.py add-worker <your-name>` and send you the command below).
 - About 11 MB of disk per hour of speech until your daily delivery; 10 GB free is plenty.
 
-Then one command, no sudo:
+Then one command, no sudo, no sign-up:
 
 ```
-curl -fsSL https://swarm.ampixa.com/join.sh | SWARM_URL=https://swarm.ampixa.com SWARM_TOKEN=<your token> sh
+curl -fsSL https://swarm.ampixa.com/join.sh | sh
 ```
 
-(or from a checkout: `SWARM_URL=https://swarm.ampixa.com SWARM_TOKEN=<token> sh harvester/swarm/join.sh`).
+Optionally tell us who you are, so we can credit you or reach you if your machine misbehaves:
+
+```
+curl -fsSL https://swarm.ampixa.com/join.sh | SWARM_NAME=ram-pokhara SWARM_CONTACT=ram@example.com sh
+```
+
+(or from a checkout: `sh harvester/swarm/join.sh`).
 
 What it does, all inside your home folder:
 
 1. installs the pinned yt-dlp and a JavaScript runtime it needs (deno; node on 32-bit ARM);
-2. copies the worker to `~/ampixa-swarm/` and checks your token with the coordinator;
-3. stores the token in `~/ampixa-swarm/swarm.env`, readable only by you;
+2. copies the worker to `~/ampixa-swarm/` and registers the machine with the coordinator, which gives it a token:
+   the machine's ID, used to hand it videos and accept its deliveries. One machine per internet connection: a
+   second registration from the same connection is refused (or, if it is the same machine re-joining, gets a
+   fresh token for the same worker);
+3. stores the token in `~/ampixa-swarm/swarm.env`, readable only by you (re-running `join.sh` reuses it);
 4. adds two cron entries: `# ampixa-swarm` (re)starts the downloader every 10 minutes if it is not running — after
    reboots, power cuts, crashes — and `# ampixa-swarm-submit` delivers the day's harvest once a day at a random
    time between 01:00 and 04:59.
@@ -62,14 +70,17 @@ Re-running `join.sh` is safe; it updates everything in place.
 
 `submit.py` asks the coordinator which of your videos it already has, packs only the rest into tar files of about
 250 MB (`<video id>.opus`, `<video id>.ne-orig.vtt`, `<video id>.json` with the video's metadata) and uploads them.
-The coordinator accepts a file only if its sha256 matches and every video in it is one it leased to you and you
-reported as kept. The last file of a batch is its index; when the coordinator confirms it, `submit.py` deletes the
-delivered audio and captions from your machine (`--keep` turns that off). If the upload is interrupted (power cut,
+The coordinator accepts a file only if its sha256 matches, its size fits the audio you reported, and every video
+in it is one it leased to you and you reported as kept, with real content: the audio must be Ogg Opus as long as
+the video you reported, the caption a WebVTT file that is mostly Devanagari, the metadata about that video. The
+last file of a batch is its index; when the coordinator confirms it, `submit.py` deletes the delivered audio and
+captions from your machine (`--keep` turns that off). If the upload is interrupted (power cut,
 lost link, our disk full), the batch stays in `~/ampixa-swarm/submit_pending/` and is resumed the next day, before
 anything new is packed. Nothing is deleted before the coordinator has confirmed it.
 
-Only audio, YouTube's caption and the video's public metadata leave your machine; nothing about you except the
-worker name we gave you and your connection's address in our server logs.
+Only audio, YouTube's caption and the video's public metadata leave your machine. About you we keep only your
+worker name, the contact you chose to give (if any) and your connection's public IP (used to allow one worker
+per connection).
 
 ### Options (environment variables for `join.sh`)
 
@@ -122,7 +133,8 @@ Standard library + SQLite. Lives in `/home/ubuntu/swarm/` with `deploy/ampixa-sw
 `/submit/` streams uploads up to 1.6 GB, everything else is capped at 8 KB and rate-limited).
 
 ```
-python3 coordinator.py --db swarm.db add-worker NAME --url https://swarm.ampixa.com   # token printed once
+python3 coordinator.py --db swarm.db add-worker NAME --url https://swarm.ampixa.com   # our own machines
+python3 coordinator.py --db swarm.db disable-worker NAME [--enable]   # lock a misbehaving worker out
 python3 coordinator.py --db swarm.db status          # queue, hours per worker, open leases, delivered batches
 python3 coordinator.py --db swarm.db seed queue.jsonl
 python3 coordinator.py --db swarm.db import-submitted NAME index/*.jsonl   # see "Moving a machine to submit.py"
@@ -133,7 +145,14 @@ would leave less free space are refused with 507, so a full disk never takes dow
 `reprioritize.py swarm.db` re-ranks the queue by each channel's `ne-orig` record (proven channels first, dead
 channels last, `pinned` channels ahead of everything).
 
-API (`Authorization: Bearer <token>`):
+Joining is open (`POST /register`, no token): one worker per public IP (the last `X-Forwarded-For` hop nginx
+adds), a connection that ran any worker in the last 7 days is refused, at most 30 new workers per hour, and a
+re-join from the same connection re-issues that worker's token.
+Deliveries are checked for content (`check_video`: Opus length vs the reported length, caption Devanagari share,
+metadata id) and size (the worker's undelivered reported hours x 16 MB + 50 MB, checked before the body is
+read).
+
+API (`Authorization: Bearer <token>` except `/register`):
 
 - `GET /lease`: next video (204 when the queue is empty). `POST /report {id, status, seconds, error}`, status
   `ok`, `wrong_lang`, `gone`, `failed` or `challenged`.
