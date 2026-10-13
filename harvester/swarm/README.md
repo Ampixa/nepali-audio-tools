@@ -60,6 +60,28 @@ the same machine is refused (it would register again and strand what the first f
 so is a second device on the same connection while the first one is active. A machine that was reinstalled and has
 been quiet for an hour gets a fresh token for its old worker.
 
+### One-time refresh for existing workers
+
+After the operator deploys `refresh.sh`, run as the same user that installed the worker:
+
+```sh
+curl -fsSL https://swarm.ampixa.com/refresh.sh | sh
+```
+
+For a custom installation, set its existing directory explicitly:
+
+```sh
+curl -fsSL https://swarm.ampixa.com/refresh.sh | SWARM_DIR=/path/to/existing/worker sh
+```
+
+This updates **only `submit.py`** to the reviewed `f7a5f6f` delivery fix. It checks the
+saved identity and batch API, verifies the downloaded script's SHA-256 and syntax,
+waits for an active delivery to finish, and replaces the script atomically. Tokens,
+cron/custom flags, dependencies, running downloads, manifests and pending batches
+are unchanged. No new registration or immediate delivery happens. Repeating it is
+safe. If validation fails, the existing script stays in place; contact the operator.
+The pinned checksum intentionally rejects a different future client version.
+
 ### Check that it works
 
 - `tail -f ~/ampixa-swarm/run.log` shows `coordinator ...: leasing one video at a time`, then lines like
