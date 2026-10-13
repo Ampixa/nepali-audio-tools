@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Re-rank the coordinator queue by each channel's ne-orig track record. Run hourly from cron.
+
+usage: reprioritize.py swarm.db [--dry-run]
+priority = category*10 + tier (proven 0, untried 1, weak 2); channels with no kept video out of >= 8 tried go to
+900+category at the very end. "kept" = status ok; "tried" = ok + wrong_lang (wrong_lang includes no-ne-orig).
+Category order stays (Hindu devotional first, Christian last); within it, channels that keep delivering go first.
+Without this the queue drifts into untried channels as proven ones run out and yield drops by half (2026-10-10).
+"""
+import collections
+import sqlite3
+import sys
+
+# "pinned" = channels asked for by name (e.g. CR7 Horaa streams for turn-taking, 2026-10-10): ahead of everything.
+CATEGORY_PRIORITY = {"pinned": 0, "religious_hindu": 10, "religious_buddhist": 20, "news": 30, "talk_vlog": 30, "kids": 30,
+                     "education": 30, "other": 30, "film_entertainment": 40, "music": 40, "religious_christian": 50}
+
+
+def main() -> int:
+    db, dry = sys.argv[1], "--dry-run" in sys.argv
+    c = sqlite3.connect(db, timeout=60, isolation_level=None)
+    good, bad = collections.Counter(), collections.Counter()
+    for ch, st, n in c.execute("SELECT channel_id, status, COUNT(*) FROM videos WHERE channel_id IS NOT NULL "
+                               "AND status IN ('ok','wrong_lang') GROUP BY channel_id, status"):
+        (good if st == "ok" else bad)[ch] += n
+    changes, tiers = [], collections.Counter()
+    for vid, ch, cat, old in c.execute("SELECT id, channel_id, category, priority FROM videos WHERE status='queued'").fetchall():
+        base = CATEGORY_PRIORITY.get(cat or "other", 35)
+        g, b = good[ch], bad[ch]
+        if g + b == 0:
+            tier, p = "untried", base * 10 + 1
+        elif g == 0 and g + b >= 8:
+            tier, p = "dead", 900 + base
+        elif (g + 1) / (g + b + 3) >= 0.5:
+            tier, p = "proven", base * 10
+        else:
+            tier, p = "weak", base * 10 + 2
+        tiers[tier] += 1
+        if p != old:
+            changes.append((p, vid))
+    if not dry and changes:
+        c.execute("BEGIN IMMEDIATE")
+        c.executemany("UPDATE videos SET priority=? WHERE id=? AND status='queued'", changes)
+        c.execute("COMMIT")
+    print(f"queued by tier: {dict(tiers)} | priority changes: {len(changes)}{' (dry run)' if dry else ''}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

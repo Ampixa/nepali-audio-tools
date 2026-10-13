@@ -11,10 +11,20 @@ HTTPS: no Tailscale, no open ports.
   coordinator.py mark FILE.jsonl --host NAME                    import history: {id, status, seconds}
   coordinator.py status                                         per-worker / per-category totals
 
+  coordinator.py pulled WORKER TAG                              after the operator copied a submitted batch: drop
+                                                                the coordinator's copy (only complete batches)
+
 HTTP API (header "Authorization: Bearer <token>"):
   GET  /lease    200 {"id", "duration"} | 204 queue empty | 429 worker already holds MAX_HELD leases
   POST /report   {"id", "status": ok|wrong_lang|gone|failed|challenged, "seconds", "error"}
   GET  /status   totals as JSON
+  GET  /whoami   {"name"}: the worker name this token belongs to
+  GET  /submitted              {"ids": [...]}: videos this worker has already delivered (never pack them again)
+  GET  /submit/FILE            200 {"sha256", "bytes"} if the coordinator already holds FILE, else 404
+  PUT  /submit/FILE            upload one file of a batch (header X-Sha256, exact Content-Length):
+        WORKER-dYYMMDDHHMM-NNNNN.tar   shard (pack_stage.py layout: <id>.opus, <id>.ne-orig.vtt, <id>.json)
+        WORKER-dYYMMDDHHMM.jsonl       index, sent last; it completes the batch
+      Every video in a shard must be one this worker reported "ok". 507 when the disk is near the floor.
   GET  /healthz  "ok" (no token)
 
 Rules:
@@ -30,10 +40,13 @@ import datetime as dt
 import hashlib
 import http.server
 import json
+import os
 import re
 import secrets
+import shutil
 import sqlite3
 import sys
+import tarfile
 import time
 from pathlib import Path
 
@@ -42,7 +55,12 @@ MAX_HELD = 3                # one worker process holds 1; slack for a report tha
 MAX_ATTEMPTS = 3
 VID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 STATUSES = {"ok", "wrong_lang", "gone", "failed", "challenged"}
-PUBLIC_FILES = {"join.sh", "yt_harvest.py", "keepalive.sh"}  # the join kit, served from this directory without a token
+PUBLIC_FILES = {"join.sh", "yt_harvest.py", "keepalive.sh", "submit.py", "pack_stage.py"}  # join kit, no token
+MAX_UPLOAD = 1_500_000_000  # one shard; submit.py packs 0.25 GB shards so a slow line can resume
+MAX_INDEX = 20_000_000
+SHARD = re.compile(r"^(?P<w>[a-z0-9][a-z0-9_-]{1,30})-(?P<tag>d\d{10})-(?P<n>\d{5})\.tar$")
+INDEX = re.compile(r"^(?P<w>[a-z0-9][a-z0-9_-]{1,30})-(?P<tag>d\d{10})\.jsonl$")
+MEMBER = re.compile(r"^(?P<id>[A-Za-z0-9_-]{11})\.(?P<kind>opus|ne-orig\.vtt|json)$")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS videos (
   id TEXT PRIMARY KEY, duration INTEGER, channel_id TEXT, channel TEXT, category TEXT,
@@ -52,6 +70,9 @@ CREATE TABLE IF NOT EXISTS videos (
 CREATE INDEX IF NOT EXISTS videos_queue ON videos(status, priority, seq);
 CREATE TABLE IF NOT EXISTS workers (name TEXT PRIMARY KEY, token_sha256 TEXT UNIQUE NOT NULL,
   created REAL, last_seen REAL);
+CREATE TABLE IF NOT EXISTS submitted (id TEXT PRIMARY KEY, worker TEXT NOT NULL, tag TEXT NOT NULL, received REAL);
+CREATE TABLE IF NOT EXISTS batches (worker TEXT NOT NULL, tag TEXT NOT NULL, status TEXT NOT NULL,
+  videos INTEGER, hours REAL, bytes INTEGER, completed REAL, pulled REAL, PRIMARY KEY (worker, tag));
 """
 
 
@@ -154,6 +175,9 @@ def status(c: sqlite3.Connection) -> dict:
                    for h, rows in _group(q(
                        "SELECT host, id, channel, category, updated FROM videos WHERE status='leased' "
                        "ORDER BY host, updated")).items()},
+        # delivered batches (volunteers' tars): open = still uploading, complete = waiting for the operator
+        "batches": {s: {"batches": n, "videos": v or 0, "hours": round(h or 0, 1)} for s, n, v, h in q(
+            "SELECT status, COUNT(*), SUM(videos), SUM(hours) FROM batches GROUP BY status")},
     }
 
 
@@ -164,9 +188,152 @@ def _group(rows) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------------ submissions
+class UploadError(Exception):
+    def __init__(self, code: int, msg: str):
+        super().__init__(msg)
+        self.code = code
+
+
+def batch_dir(root: Path, worker: str, tag: str) -> Path:
+    return root / "incoming" / worker / tag
+
+
+def check_shard(c: sqlite3.Connection, host: str, path: Path) -> set[str]:
+    """Every member is <id>.opus / <id>.ne-orig.vtt / <id>.json, each id complete, reported ok by this worker
+    and not delivered before."""
+    kinds: dict[str, set[str]] = {}
+    try:
+        with tarfile.open(path, "r:") as tf:
+            for m in tf:
+                mm = MEMBER.match(m.name)
+                if not m.isfile() or not mm:
+                    raise UploadError(422, f"unexpected tar member {m.name!r}")
+                got = kinds.setdefault(mm["id"], set())
+                if mm["kind"] in got:
+                    raise UploadError(422, f"duplicate member {m.name!r}")
+                got.add(mm["kind"])
+    except tarfile.TarError as exc:
+        raise UploadError(422, f"not a readable tar: {exc}") from exc
+    if not kinds:
+        raise UploadError(422, "empty shard")
+    bad = [i for i, k in kinds.items() if k != {"opus", "ne-orig.vtt", "json"}]
+    if bad:
+        raise UploadError(422, f"incomplete videos (need .opus, .ne-orig.vtt, .json): {bad[:5]}")
+    ids = set(kinds)
+    marks = ",".join("?" * len(ids))
+    ok = {r[0] for r in c.execute(f"SELECT id FROM videos WHERE status='ok' AND host=? AND id IN ({marks})",
+                                  (host, *ids))}
+    if ok != ids:
+        raise UploadError(422, f"not reported ok by {host}: {sorted(ids - ok)[:5]}")
+    dup = [r[0] for r in c.execute(f"SELECT id FROM submitted WHERE id IN ({marks})", tuple(ids))]
+    if dup:
+        raise UploadError(409, f"already delivered: {dup[:5]}")
+    return ids
+
+
+def check_index(host: str, tag: str, d: Path, path: Path) -> dict:
+    """The index lists exactly the videos in this batch's received shards, each against its own shard."""
+    rows = []
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.strip():
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise UploadError(422, f"index line {n}: bad JSON") from exc
+    shards = {p.name: set(json.loads((d / (p.name + ".ids")).read_text()))
+              for p in d.glob(f"{host}-{tag}-*.tar")}
+    if not shards:
+        raise UploadError(409, "send the shards before the index")
+    listed: dict[str, set[str]] = {}
+    for r in rows:
+        if not isinstance(r, dict) or r.get("shard") not in shards or not VID.match(str(r.get("id", ""))):
+            raise UploadError(422, f"index row does not point at a received shard: {str(r)[:120]}")
+        listed.setdefault(r["shard"], set()).add(r["id"])
+    if listed != shards:
+        raise UploadError(422, "index and received shards disagree (missing shard or video)")
+    return {"ids": [r["id"] for r in rows], "videos": len(rows),
+            "hours": round(sum(float(r.get("duration") or 0) for r in rows) / 3600, 2),
+            "bytes": sum((d / s).stat().st_size for s in shards)}
+
+
+def accept_upload(c: sqlite3.Connection, root: Path, min_free: int, host: str, name: str, length: int,
+                  want_sha: str, body) -> tuple[int, dict]:
+    m_shard, m_index = SHARD.match(name), INDEX.match(name)
+    m = m_shard or m_index
+    if not m or m["w"] != host:
+        return 400, {"error": f"file name must be {host}-dYYMMDDHHMM-NNNNN.tar or {host}-dYYMMDDHHMM.jsonl"}
+    if not re.fullmatch(r"[0-9a-f]{64}", want_sha or ""):
+        return 400, {"error": "header X-Sha256 (64 lowercase hex chars) required"}
+    limit = MAX_UPLOAD if m_shard else MAX_INDEX
+    if not 0 < length <= limit:
+        return 413, {"error": f"Content-Length must be 1..{limit}"}
+    tag = m["tag"]
+    row = c.execute("SELECT status FROM batches WHERE worker=? AND tag=?", (host, tag)).fetchone()
+    if row and row[0] != "open":
+        return 409, {"error": f"batch {tag} is already {row[0]}"}
+    d = batch_dir(root, host, tag)
+    final = d / name
+    if final.exists():
+        same = (d / (name + ".sha256")).read_text().strip() == want_sha
+        return (200, {"note": "already received"}) if same else (409, {"error": "a different file has this name"})
+    d.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(d).free - length < min_free:
+        return 507, {"error": "coordinator disk is near its floor; the batch is kept on your side, retry later"}
+    c.execute("INSERT OR IGNORE INTO batches(worker, tag, status) VALUES (?,?, 'open')", (host, tag))
+    part = d / (name + ".part")
+    h, got = hashlib.sha256(), 0
+    try:
+        with part.open("wb") as fh:
+            while got < length:
+                chunk = body.read(min(1 << 20, length - got))
+                if not chunk:
+                    break
+                fh.write(chunk)
+                h.update(chunk)
+                got += len(chunk)
+        if got != length:
+            raise UploadError(400, f"connection closed after {got} of {length} bytes")
+        if h.hexdigest() != want_sha:
+            raise UploadError(400, "sha256 of the received bytes does not match X-Sha256")
+        info = None
+        if m_shard:
+            ids = check_shard(c, host, part)
+            (d / (name + ".ids")).write_text(json.dumps(sorted(ids)))
+        else:
+            info = check_index(host, tag, d, part)
+        (d / (name + ".sha256")).write_text(want_sha)
+        os.replace(part, final)
+    except UploadError as exc:
+        return exc.code, {"error": str(exc)}
+    finally:
+        if part.exists():
+            part.unlink()  # a failed or rejected upload leaves nothing behind
+    if info is None:
+        return 200, {"ok": True, "received": name}
+    now = time.time()
+    files = {p.name: (d / (p.name + ".sha256")).read_text().strip()
+             for p in sorted(d.iterdir()) if SHARD.match(p.name) or INDEX.match(p.name)}
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        c.executemany("INSERT INTO submitted(id, worker, tag, received) VALUES (?,?,?,?)",
+                      [(i, host, tag, now) for i in info["ids"]])
+        c.execute("UPDATE batches SET status='complete', videos=?, hours=?, bytes=?, completed=? "
+                  "WHERE worker=? AND tag=?", (info["videos"], info["hours"], info["bytes"], now, host, tag))
+        c.execute("COMMIT")
+    except sqlite3.IntegrityError:
+        c.execute("ROLLBACK")
+        return 409, {"error": "some of these videos were delivered in another batch"}
+    (d / "COMPLETE.json").write_text(json.dumps({"worker": host, "tag": tag, "files": files,
+                                                 "videos": info["videos"], "hours": info["hours"]}))
+    return 200, {"ok": True, "complete": tag, "videos": info["videos"], "hours": info["hours"]}
+
+
 # ------------------------------------------------------------------------------------------------ HTTP
 class Handler(http.server.BaseHTTPRequestHandler):
     db: Path
+    submit_dir: Path
+    min_free: int
     server_version = "ampixa-swarm/1"
 
     def log_message(self, fmt, *args):  # one line per request, to the service log
@@ -223,6 +390,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(code, obj)
             if method == "GET" and path == "/status":
                 return self.send(200, status(c))
+            if method == "GET" and path == "/whoami":
+                return self.send(200, {"name": host})
+            if method == "GET" and path == "/submitted":
+                return self.send(200, {"ids": [r[0] for r in c.execute(
+                    "SELECT id FROM submitted WHERE worker=? ORDER BY id", (host,))]})
+            if path.startswith("/submit/"):
+                name = path[len("/submit/"):]
+                if method == "GET":
+                    m = SHARD.match(name) or INDEX.match(name)
+                    f = batch_dir(self.submit_dir, host, m["tag"]) / name if m else None
+                    if f is not None and f.exists():
+                        return self.send(200, {"sha256": (f.parent / (name + ".sha256")).read_text().strip(),
+                                               "bytes": f.stat().st_size})
+                    return self.send(404, {"error": "not received"})
+                if method == "PUT":
+                    try:
+                        length = int(self.headers.get("Content-Length") or 0)
+                    except ValueError:
+                        length = 0
+                    code, obj = accept_upload(c, self.submit_dir, self.min_free, host, name, length,
+                                              (self.headers.get("X-Sha256") or "").lower(), self.rfile)
+                    if code >= 400:
+                        self.close_connection = True  # the unread body must not be parsed as a next request
+                    self.log_message("submit %s %s -> %s %s", host, name, code, obj)
+                    return self.send(code, obj)
             return self.send(404, {"error": "no such endpoint"})
         except sqlite3.Error as exc:
             self.log_message("db error: %s", exc)
@@ -235,6 +427,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.handle_one("POST")
+
+    def do_PUT(self):
+        self.handle_one("PUT")
 
 
 # ------------------------------------------------------------------------------------------------ admin
@@ -255,6 +450,14 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8795)
     s.add_argument("--bind", default="127.0.0.1")
+    s.add_argument("--submit-dir", type=Path, default=None, help="where delivered batches land (default: "
+                   "submissions/ next to the db)")
+    s.add_argument("--min-free-gb", type=float, default=2.0, help="refuse uploads that would leave less free")
+    pl = sub.add_parser("pulled"); pl.add_argument("worker"); pl.add_argument("tag")
+    pl.add_argument("--submit-dir", type=Path, default=None)
+    im = sub.add_parser("import-submitted", help="record videos already staged another way (index .jsonl files) "
+                        "as delivered by WORKER, so its submit.py never packs them again")
+    im.add_argument("worker"); im.add_argument("files", nargs="+")
     w = sub.add_parser("add-worker"); w.add_argument("name"); w.add_argument("--url", default="https://SWARM_URL")
     sd = sub.add_parser("seed"); sd.add_argument("file")
     m = sub.add_parser("mark"); m.add_argument("file"); m.add_argument("--host", required=True)
@@ -262,8 +465,11 @@ def main() -> int:
     a = ap.parse_args()
     c = connect(a.db)
 
+    submit_dir = getattr(a, "submit_dir", None) or a.db.resolve().parent / "submissions"
     if a.cmd == "serve":
         Handler.db = a.db
+        Handler.submit_dir = submit_dir
+        Handler.min_free = int(a.min_free_gb * 1e9)
         srv = http.server.ThreadingHTTPServer((a.bind, a.port), Handler)
         print(f"coordinator on http://{a.bind}:{a.port} db={a.db}", flush=True)
         srv.serve_forever()
@@ -306,6 +512,27 @@ def main() -> int:
         print(f"marked {n} videos for {a.host}")
     elif a.cmd == "status":
         print(json.dumps(status(c), indent=1, ensure_ascii=False))
+    elif a.cmd == "import-submitted":
+        rows = [r for f in a.files for r in read_jsonl(f) if VID.match(str(r.get("id", "")))
+                and r.get("host", a.worker) == a.worker]
+        c.execute("BEGIN")
+        n0 = c.execute("SELECT COUNT(*) FROM submitted").fetchone()[0]
+        c.executemany("INSERT OR IGNORE INTO submitted(id, worker, tag, received) VALUES (?,?, 'imported', ?)",
+                      [(r["id"], a.worker, time.time()) for r in rows])
+        n = c.execute("SELECT COUNT(*) FROM submitted").fetchone()[0] - n0
+        c.execute("COMMIT")
+        print(f"{a.worker}: {len(rows)} ids read, {n} newly recorded as delivered")
+    elif a.cmd == "pulled":
+        row = c.execute("SELECT status FROM batches WHERE worker=? AND tag=?", (a.worker, a.tag)).fetchone()
+        if not row or row[0] != "complete":
+            raise SystemExit(f"batch {a.worker}/{a.tag} is {row[0] if row else 'unknown'}, not complete; kept")
+        d = batch_dir(submit_dir, a.worker, a.tag)
+        if d.resolve().parent.parent != (submit_dir / "incoming").resolve():
+            raise SystemExit(f"refusing to remove {d}")
+        shutil.rmtree(d)  # the operator has verified its copy (pull_submissions.py) before calling this
+        c.execute("UPDATE batches SET status='pulled', pulled=? WHERE worker=? AND tag=?", (time.time(), a.worker,
+                                                                                            a.tag))
+        print(f"batch {a.worker}/{a.tag} marked pulled; coordinator copy removed")
     return 0
 
 

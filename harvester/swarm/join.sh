@@ -4,9 +4,10 @@
 #   curl -fsSL "$SWARM_URL/join.sh" | SWARM_URL=https://... SWARM_TOKEN=... sh     (any machine)
 #   SWARM_URL=https://... SWARM_TOKEN=... sh harvester/swarm/join.sh            (from a repo checkout)
 #
-# Linux or macOS, no sudo. Installs yt-dlp + deno into your home folder, fetches the worker from the coordinator,
-# keeps the token in ~/ampixa-swarm/swarm.env (readable only by you), and adds a cron entry that (re)starts the
-# worker every 10 minutes if it is not running. Re-running this script is safe (it updates in place).
+# Linux or macOS, no sudo. Installs yt-dlp + deno (or uses node >= 20 on 32-bit ARM) into your home folder, fetches
+# the worker from the coordinator, keeps the token in ~/ampixa-swarm/swarm.env (readable only by you) and adds two
+# cron entries: one (re)starts the worker every 10 minutes if it is not running, one delivers the day's harvest to
+# the coordinator once a day (submit.py). Re-running this script is safe (it updates in place).
 # Optional: SWARM_DIR (default ~/ampixa-swarm), SWARM_COUNTRY (default NP; "" disables the egress check),
 #           SWARM_EXTRA (extra worker flags, e.g. "--download-only --min-free-gb 2").
 # One machine per internet connection: a second worker on the same connection only gets both blocked sooner.
@@ -42,17 +43,31 @@ esac
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) f=yt-dlp_linux ;;
     Linux-aarch64|Linux-arm64) f=yt-dlp_linux_aarch64 ;;
+    Linux-armv7l) f="" ;;  # no prebuilt 32-bit ARM binary: pinned yt-dlp from PyPI in a venv instead
     Darwin-*) f=yt-dlp_macos ;;
     *) die "unsupported platform $(uname -s)-$(uname -m)" ;;
 esac
-curl -fsSL --retry 3 -o "$BIN/yt-dlp.new" "https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION/$f"
-chmod +x "$BIN/yt-dlp.new" && mv "$BIN/yt-dlp.new" "$BIN/yt-dlp"
+if [ -n "$f" ]; then
+    curl -fsSL --retry 3 -o "$BIN/yt-dlp.new" "https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION/$f"
+    chmod +x "$BIN/yt-dlp.new" && mv "$BIN/yt-dlp.new" "$BIN/yt-dlp"
+else
+    "$PY" -m venv "$DIR/venv" || die "need python venv support (Debian/Armbian: sudo apt install python3-venv)"
+    "$DIR/venv/bin/pip" install -q "yt-dlp==$YTDLP_VERSION" || die "pip install of yt-dlp failed"
+    ln -sf "$DIR/venv/bin/yt-dlp" "$BIN/yt-dlp"
+fi
 say "yt-dlp: $("$BIN/yt-dlp" --version)"
 
-if [ ! -x "$HOME/.deno/bin/deno" ] && ! command -v deno >/dev/null 2>&1; then
-    curl -fsSL https://deno.land/install.sh | sh -s -- -y >/dev/null 2>&1 || die "deno install failed (https://deno.com)"
+# yt-dlp needs a JavaScript runtime for YouTube. deno has no 32-bit ARM build: there, node >= 20 is used instead.
+if [ "$(uname -m)" = armv7l ]; then
+    v=$(node --version 2>/dev/null | sed "s/^v//; s/\..*//")
+    [ -n "$v" ] && [ "$v" -ge 20 ] || die "need node >= 20 on 32-bit ARM (Debian/Armbian: sudo apt install nodejs)"
+    say "js runtime: node $(node --version)"
+else
+    if [ ! -x "$HOME/.deno/bin/deno" ] && ! command -v deno >/dev/null 2>&1; then
+        curl -fsSL https://deno.land/install.sh | sh -s -- -y >/dev/null 2>&1 || die "deno install failed (https://deno.com)"
+    fi
+    say "deno: $( ("$HOME/.deno/bin/deno" --version 2>/dev/null || deno --version) | head -1)"
 fi
-say "deno: $( ("$HOME/.deno/bin/deno" --version 2>/dev/null || deno --version) | head -1)"
 
 # From a repo checkout (sh harvester/swarm/join.sh) use the files next to this script; when piped through
 # curl ($0 is "sh"), fetch them from the coordinator, which serves the same files.
@@ -60,7 +75,7 @@ SRC=""
 case "$0" in
     *join.sh) SRC=$(cd "$(dirname "$0")" && pwd) ;;
 esac
-for f in yt_harvest.py keepalive.sh; do
+for f in yt_harvest.py keepalive.sh submit.py pack_stage.py; do
     if [ -n "$SRC" ] && [ -f "$SRC/$f" ]; then
         cp "$SRC/$f" "$DIR/$f.new"
     else
@@ -70,7 +85,9 @@ for f in yt_harvest.py keepalive.sh; do
 done
 say "worker files from ${SRC:-$SWARM_URL}"
 chmod +x "$DIR/keepalive.sh"
-"$PY" -m py_compile "$DIR/yt_harvest.py" || die "worker code does not compile on $PY"
+for f in yt_harvest.py submit.py pack_stage.py; do
+    "$PY" -m py_compile "$DIR/$f" || die "$f does not compile on $PY"
+done
 
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SWARM_TOKEN" "$SWARM_URL/status")
 [ "$code" = 200 ] || die "coordinator rejected this token (HTTP $code); ask for a new one"
@@ -84,6 +101,11 @@ EOF
 umask 022
 
 LINE="*/10 * * * * cd $DIR && . ./swarm.env && PATH=$BIN:\$HOME/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin ./keepalive.sh run.log --root . --target-hours 100000 --daily-cap-hours 150 --workers 1 --base-delay 150 --max-delay 900 --skip-delay 60 --egress-country '$COUNTRY' $EXTRA # ampixa-swarm"
-(crontab -l 2>/dev/null | grep -v '# ampixa-swarm$' || true; echo "$LINE") | crontab -
+# Daily delivery at a random minute between 01:00 and 04:59, so volunteers do not all upload at once.
+MIN=$(awk 'BEGIN{srand(); print int(rand()*60)}'); HOUR=$(awk 'BEGIN{srand(); print 1+int(rand()*4)}')
+SUBMIT="$MIN $HOUR * * * cd $DIR && . ./swarm.env && \$PY submit.py --root . >> submit.log 2>&1 # ampixa-swarm-submit"
+(crontab -l 2>/dev/null | grep -v -e '# ampixa-swarm$' -e '# ampixa-swarm-submit$' || true; echo "$LINE"; echo "$SUBMIT") | crontab -
 say "cron installed; the worker starts within 10 minutes. Log: $DIR/run.log"
-say "audio lands in $DIR/audio16k (about 10 MB per hour of speech)"
+say "audio lands in $DIR/audio16k (about 11 MB per hour of speech)"
+say "every day at $(printf %02d:%02d "$HOUR" "$MIN") the harvest is delivered (log: $DIR/submit.log);"
+say "delivered audio is removed from this machine once the coordinator confirms it"

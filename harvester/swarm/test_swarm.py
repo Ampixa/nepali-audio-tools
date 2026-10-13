@@ -121,6 +121,67 @@ def test_labeller():
     assert lc.label("Bhakti Path", ["भगवान की कथा क्या है और कैसे करें"])[2] == "HI"
 
 
+# ------------------------------------------------------------------------------------------------ deliveries
+def _shard(ids, extra=()) -> bytes:
+    import io
+    import tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        for name in [f"{i}.{k}" for i in ids for k in ("opus", "ne-orig.vtt", "json")] + list(extra):
+            ti = tarfile.TarInfo(name)
+            ti.size = 1
+            tf.addfile(ti, io.BytesIO(b"x"))
+    return buf.getvalue()
+
+
+def _put(c, root, name, body, host="vol1", min_free=0, sha=None):
+    import hashlib
+    import io
+    return co.accept_upload(c, root, min_free, host, name, len(body), sha or hashlib.sha256(body).hexdigest(),
+                            io.BytesIO(body))
+
+
+def _delivery_db():
+    c = co.connect(pathlib.Path(tempfile.mkdtemp()) / "t.db")
+    for vid, st, host in [("VOLONEOK001", "ok", "vol1"), ("VOLONEOK002", "ok", "vol1"),
+                          ("OTHERSOK001", "ok", "vol2"), ("QUEUED00001", "queued", None)]:
+        c.execute("INSERT INTO videos(id, status, host, seconds) VALUES (?,?,?,?)", (vid, st, host, 600))
+    return c, pathlib.Path(tempfile.mkdtemp())
+
+
+def test_delivery_accepts_own_ok_videos_and_completes_on_index():
+    import json
+    c, root = _delivery_db()
+    assert _put(c, root, "vol1-d2610130000-00000.tar", _shard(["VOLONEOK001"]))[0] == 200
+    assert _put(c, root, "vol1-d2610130000-00001.tar", _shard(["VOLONEOK002"]))[0] == 200
+    index = "".join(json.dumps({"id": v, "shard": f"vol1-d2610130000-0000{n}.tar", "duration": 600}) + "\n"
+                    for n, v in enumerate(["VOLONEOK001", "VOLONEOK002"])).encode()
+    code, obj = _put(c, root, "vol1-d2610130000.jsonl", index)
+    assert code == 200 and obj["videos"] == 2
+    assert (co.batch_dir(root, "vol1", "d2610130000") / "COMPLETE.json").exists()
+    assert {r[0] for r in c.execute("SELECT id FROM submitted")} == {"VOLONEOK001", "VOLONEOK002"}
+    # a completed batch is closed, and its videos can never be delivered again
+    assert _put(c, root, "vol1-d2610130000-00002.tar", _shard(["VOLONEOK001"]))[0] == 409
+    assert _put(c, root, "vol1-d2610130001-00000.tar", _shard(["VOLONEOK001"]))[0] == 409
+
+
+def test_delivery_rejects_forged_or_broken_uploads_and_leaves_nothing():
+    c, root = _delivery_db()
+    assert _put(c, root, "vol1-d2610130000-00000.tar", _shard(["OTHERSOK001"]))[0] == 422  # someone else's video
+    assert _put(c, root, "vol1-d2610130000-00000.tar", _shard(["QUEUED00001"]))[0] == 422  # never reported ok
+    assert _put(c, root, "vol1-d2610130000-00000.tar", _shard(["VOLONEOK001"], ["../evil"]))[0] == 422
+    assert _put(c, root, "vol1-d2610130000-00000.tar", _shard(["VOLONEOK001"]), sha="0" * 64)[0] == 400
+    assert _put(c, root, "vol2-d2610130000-00000.tar", _shard(["VOLONEOK001"]))[0] == 400  # not its own name
+    assert _put(c, root, "vol1-d2610130000-00000.tar", _shard(["VOLONEOK001"]), min_free=10 ** 18)[0] == 507
+    assert not list(root.rglob("*.tar")) and not list(root.rglob("*.part"))
+    # index before shards, or an index that disagrees with the shards, never completes a batch
+    assert _put(c, root, "vol1-d2610130002.jsonl", b'{"id": "VOLONEOK001", "shard": "x.tar"}\n')[0] == 409
+    assert _put(c, root, "vol1-d2610130002-00000.tar", _shard(["VOLONEOK001", "VOLONEOK002"]))[0] == 200
+    short = b'{"id": "VOLONEOK001", "shard": "vol1-d2610130002-00000.tar"}\n'
+    assert _put(c, root, "vol1-d2610130002.jsonl", short)[0] == 422
+    assert c.execute("SELECT COUNT(*) FROM submitted").fetchone()[0] == 0
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:
