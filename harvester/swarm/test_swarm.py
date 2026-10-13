@@ -252,10 +252,7 @@ class _InProcessCoordinator:
     def get(self, path):
         if path.startswith("/batch/"):
             return 200, co.batch_status(self.c, self.host, path[len("/batch/"):])
-        name = path[len("/submit/"):]
-        m = co.SHARD.match(name) or co.INDEX.match(name)
-        f = co.batch_dir(self.root, self.host, m["tag"]) / name
-        return (200, {"sha256": (f.parent / (name + ".sha256")).read_text().strip()}) if f.exists() else (404, {})
+        return co.file_receipt(self.c, self.root, self.host, path[len("/submit/"):])
 
     def put_file(self, path, sha):
         with path.open("rb") as fh:
@@ -359,6 +356,157 @@ def test_review_p2_missed_confirmation_after_pull_does_not_jam_the_worker():
     sh.rmtree(co.batch_dir(root, "vol1", "d2610130000"))
     again = sb.deliver(remote, batch, "vol1")                          # the worker's retry
     assert again and again["status"] == "pulled"
+
+
+def _old_deliver(remote, batch, name):
+    """submit.deliver() exactly as volunteers who joined before f7a5f6f have it (no /batch): the server must keep
+    them safe, because their copy only changes when they run join.sh again."""
+    import shutil
+    import submit as sb
+    tag = batch.name
+    shards = sorted(batch.glob(f"{name}-{tag}-*.tar"))
+    index = batch / f"{name}-{tag}.jsonl"
+    if not shards or not index.is_file():
+        shutil.rmtree(batch)
+        return None
+    for f in shards + [index]:
+        sha = sb.sha256(f)
+        code, have = remote.get(f"/submit/{f.name}")
+        if code == 200 and have.get("sha256") == sha:
+            if f == index:
+                return {"note": "delivered earlier"}
+            continue
+        code, obj = remote.put_file(f, sha)
+        if code != 200:
+            return None
+        if f == index:
+            return obj
+    return None
+
+
+def test_review_rollout_old_clients_stay_safe_against_the_new_server():
+    import shutil as sh
+    import sqlite3 as sq
+    import submit as sb
+    # interrupted completion: the old client must not see "delivered earlier" while the batch is still open
+    c, root = _delivery_db()
+    batch = _local_batch("d2610130000", [["VOLONEOK001"]])
+    remote = _InProcessCoordinator(c, root, "vol1")
+    shard = next(batch.glob("*.tar"))
+    assert remote.put_file(shard, sb.sha256(shard))[0] == 200
+    real = co.complete_batch
+    co.complete_batch = lambda *a, **k: (_ for _ in ()).throw(sq.OperationalError("locked"))
+    try:
+        index = batch / "vol1-d2610130000.jsonl"
+        try:
+            remote.put_file(index, sb.sha256(index))
+        except sq.OperationalError:
+            pass
+    finally:
+        co.complete_batch = real
+    got = _old_deliver(remote, batch, "vol1")
+    assert got and got.get("status") == "complete"  # it re-sent the index, which completed the batch
+    # missed confirmation, then pulled: the old client finds its files in the batch record and moves on
+    c.execute("UPDATE batches SET status='pulled'")
+    sh.rmtree(co.batch_dir(root, "vol1", "d2610130000"))
+    assert _old_deliver(remote, batch, "vol1") == {"note": "delivered earlier"}
+
+
+def _serve(db, submit_dir, min_free):
+    import http.server
+    import threading
+    co.Handler.db, co.Handler.submit_dir, co.Handler.min_free = db, submit_dir, min_free
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), co.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def test_review_two_concurrent_http_uploads_cannot_jointly_cross_the_floor():
+    import hashlib
+    import http.client
+    import threading
+    db = pathlib.Path(tempfile.mkdtemp()) / "t.db"
+    c = co.connect(db)
+    for vid, host in [("VOLAAAAAA01", "vola"), ("VOLBBBBBB01", "volb")]:
+        c.execute("INSERT INTO videos(id, status, host, seconds) VALUES (?, 'ok', ?, 600)", (vid, host))
+    tokens = {}
+    for w in ("vola", "volb"):
+        tokens[w] = w + "-token-" + "x" * 30
+        c.execute("INSERT INTO workers(name, token_sha256, created) VALUES (?,?,0)", (w, co.sha(tokens[w])))
+    bodies = {"vola": _shard(["VOLAAAAAA01"]), "volb": _shard(["VOLBBBBBB01"])}
+    size = max(len(b) for b in bodies.values())
+    real = co.shutil.disk_usage
+
+    class Usage:
+        free = 3 * size  # floor = 1.5 x size: one upload fits, two in flight do not
+    co.shutil.disk_usage = lambda p: Usage
+    srv = _serve(db, pathlib.Path(tempfile.mkdtemp()), int(1.5 * size))
+    halfway, results = threading.Event(), {}
+
+    def upload(w, pause):
+        body = bodies[w]
+        conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=30)
+        conn.putrequest("PUT", f"/submit/{w}-d2610130000-00000.tar")
+        for k, v in {"Authorization": f"Bearer {tokens[w]}", "X-Sha256": hashlib.sha256(body).hexdigest(),
+                     "Content-Length": str(len(body))}.items():
+            conn.putheader(k, v)
+        conn.endheaders()
+        try:
+            conn.send(body[:len(body) // 2])
+            if pause:
+                halfway.set()
+                pause.wait(10)  # keep this upload in flight while the other one asks to be admitted
+            conn.send(body[len(body) // 2:])
+            results[w] = conn.getresponse().status
+        except OSError:
+            results[w] = "closed"
+        conn.close()
+    resume = threading.Event()
+    try:
+        ta = threading.Thread(target=upload, args=("vola", resume))
+        ta.start()
+        assert halfway.wait(10)
+        tb = threading.Thread(target=upload, args=("volb", None))
+        tb.start()
+        tb.join(15)
+        resume.set()
+        ta.join(15)
+    finally:
+        co.shutil.disk_usage = real
+        srv.shutdown()
+    assert results["vola"] == 200 and results["volb"] in (507, "closed"), results
+    assert co._in_flight == {}
+
+
+def test_self_update_installs_published_files_and_refuses_broken_ones():
+    import shutil as sh
+    import submit as sb
+    here = pathlib.Path(co.__file__).resolve().parent
+    install = pathlib.Path(tempfile.mkdtemp())
+    for n in ("submit.py", "pack_stage.py", "yt_harvest.py"):
+        sh.copy2(here / n, install / n)
+    (install / "pack_stage.py").write_text((here / "pack_stage.py").read_text() + "\n# old local copy\n")
+    (install / "swarm.env").write_text("export SWARM_TOKEN='keep-me'\n")
+    srv = _serve(pathlib.Path(tempfile.mkdtemp()) / "t.db", install, 0)
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    old_here = sb.HERE
+    sb.HERE = install
+    try:
+        assert sb.self_update(url) is False  # pack_stage.py replaced; submit.py was already current
+        assert (install / "pack_stage.py").read_bytes() == (here / "pack_stage.py").read_bytes()
+        assert (install / "swarm.env").read_text() == "export SWARM_TOKEN='keep-me'\n"
+        assert not (install / "keepalive.sh").exists()  # never installs what was not installed
+        real_read = co.Path.read_bytes  # now the coordinator publishes a submit.py that does not compile
+        co.Path.read_bytes = lambda p: b"def broken(:\n" if p.name == "submit.py" else real_read(p)
+        try:
+            before = (install / "submit.py").read_bytes()
+            assert sb.self_update(url) is False
+            assert (install / "submit.py").read_bytes() == before and not (install / "submit.py.new").exists()
+        finally:
+            co.Path.read_bytes = real_read
+    finally:
+        sb.HERE = old_here
+        srv.shutdown()
 
 
 if __name__ == "__main__":

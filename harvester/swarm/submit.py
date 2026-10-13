@@ -123,6 +123,42 @@ def pack(root: Path, name: str, delivered: set, pending: Path, shard_gb: float) 
     return out
 
 
+def self_update(url: str) -> bool:
+    """Bring the installed worker files up to the coordinator's versions (GET /kit). Only files already installed
+    here are touched; each download must match the published sha256 and compile before it replaces the old copy.
+    swarm.env, manifests, audio and pending batches are never touched. Returns True if submit.py itself changed."""
+    try:
+        with urllib.request.urlopen(f"{url}/kit", timeout=60) as r:
+            kit = json.loads(r.read())["files"]
+    except (OSError, ValueError, KeyError) as exc:
+        log(f"update check skipped: {exc}")
+        return False
+    changed = []
+    for name, want in sorted(kit.items()):
+        local = HERE / name
+        if not local.is_file() or sha256(local) == want or "/" in name:
+            continue
+        new = HERE / (name + ".new")
+        try:
+            with urllib.request.urlopen(f"{url}/{name}", timeout=120) as r:
+                new.write_bytes(r.read())
+            if sha256(new) != want:
+                raise ValueError("download does not match the published sha256")
+            if name.endswith(".py"):
+                subprocess.run([sys.executable, "-m", "py_compile", str(new)], check=True, capture_output=True)
+            os.chmod(new, local.stat().st_mode)
+            os.replace(new, local)
+            changed.append(name)
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            log(f"update of {name} skipped: {exc}")
+            if new.exists():
+                new.unlink()
+    if changed:
+        log(f"updated from the coordinator: {', '.join(changed)} (the downloader restarts on its own after its "
+            f"current video)")
+    return "submit.py" in changed
+
+
 DONE = ("complete", "pulled")
 
 
@@ -187,10 +223,15 @@ def main() -> int:
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--keep", action="store_true", help="keep local audio after delivery")
     ap.add_argument("--shard-gb", type=float, default=0.25)
+    ap.add_argument("--no-update", action="store_true", help="do not update the worker files (or SWARM_NO_UPDATE=1)")
     a = ap.parse_args()
     url, token = os.environ.get("SWARM_URL"), os.environ.get("SWARM_TOKEN")
     if not url or not token:
         sys.exit("set SWARM_URL and SWARM_TOKEN (source swarm.env)")
+    if not (a.no_update or os.environ.get("SWARM_NO_UPDATE") or os.environ.get("SWARM_UPDATED")):
+        if self_update(url.rstrip("/")):  # this very run continues on the new submit.py
+            os.environ["SWARM_UPDATED"] = "1"
+            os.execv(sys.executable, [sys.executable, str(HERE / "submit.py"), *sys.argv[1:]])
     co = Coordinator(url, token)
     code, who = co.get("/whoami")
     if code != 200:

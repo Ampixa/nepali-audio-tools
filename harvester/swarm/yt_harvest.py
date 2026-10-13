@@ -748,8 +748,14 @@ def main(argv=None) -> int:
                 return deferred.pop(0)
             return None
 
+    code_mtime = pathlib.Path(__file__).stat().st_mtime
+
     def worker(wid: int) -> None:
         while not stop.is_set():
+            if pathlib.Path(__file__).stat().st_mtime != code_mtime:  # submit.py installed a newer version
+                print("\ncode updated: stopping after this video; keepalive restarts on the new version",
+                      flush=True)
+                stop.set(); return
             if state.total_hours() >= a.target_hours:
                 print(f"\ntarget reached: {state.total_hours():,.1f} h", flush=True)
                 stop.set(); return

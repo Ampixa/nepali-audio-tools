@@ -110,6 +110,8 @@ def connect(db: Path) -> sqlite3.Connection:
     for col, decl in WORKER_COLUMNS.items():  # databases created before self-registration
         if col not in have:
             c.execute(f"ALTER TABLE workers ADD COLUMN {col} {decl}")
+    if "files" not in {r[1] for r in c.execute("PRAGMA table_info(batches)")}:
+        c.execute("ALTER TABLE batches ADD COLUMN files TEXT")  # {file: sha256} of a completed batch
     return c
 
 
@@ -441,9 +443,34 @@ def batch_status(c: sqlite3.Connection, host: str, tag: str) -> dict:
     return {"tag": tag, "status": row[0], "videos": row[1], "hours": row[2]}
 
 
+def _batch_files(d: Path) -> dict:
+    return {p.name: (d / (p.name + ".sha256")).read_text().strip()
+            for p in sorted(d.iterdir()) if SHARD.match(p.name) or INDEX.match(p.name)}
+
+
+def file_receipt(c: sqlite3.Connection, root: Path, host: str, name: str) -> tuple[int, dict]:
+    """GET /submit/FILE. For a completed (or already pulled) batch the answer comes from its database record, so
+    it survives pulling. In an open batch the index never counts as received: a client must re-send it, and that
+    is what completes the batch. Clients from before /batch existed rely on exactly these two answers."""
+    m = SHARD.match(name) or INDEX.match(name)
+    if not m or m["w"] != host:
+        return 404, {"error": "not received"}
+    row = c.execute("SELECT status, files FROM batches WHERE worker=? AND tag=?", (host, m["tag"])).fetchone()
+    f = batch_dir(root, host, m["tag"]) / name
+    if row and row[0] in ("complete", "pulled"):
+        files = json.loads(row[1] or "{}")
+        if name in files:
+            return 200, {"sha256": files[name], "batch": row[0]}
+        if f.exists():  # completed before the files column existed
+            return 200, {"sha256": (f.parent / (name + ".sha256")).read_text().strip(), "batch": row[0]}
+        return 404, {"error": "not part of this batch"}
+    if INDEX.match(name) or not f.exists():
+        return 404, {"error": "not received" if not f.exists() else "batch not complete yet; send the index again"}
+    return 200, {"sha256": (f.parent / (name + ".sha256")).read_text().strip(), "bytes": f.stat().st_size}
+
+
 def _write_complete_marker(d: Path, host: str, tag: str, videos, hours) -> None:
-    files = {p.name: (d / (p.name + ".sha256")).read_text().strip()
-             for p in sorted(d.iterdir()) if SHARD.match(p.name) or INDEX.match(p.name)}
+    files = _batch_files(d)
     tmp = d / "COMPLETE.json.tmp"
     tmp.write_text(json.dumps({"worker": host, "tag": tag, "files": files, "videos": videos, "hours": hours}))
     os.replace(tmp, d / "COMPLETE.json")  # the operator only ever sees a whole marker
@@ -474,8 +501,9 @@ def complete_batch(c: sqlite3.Connection, root: Path, host: str, tag: str) -> tu
         c.execute("INSERT OR IGNORE INTO batches(worker, tag, status) VALUES (?,?, 'open')", (host, tag))
         c.executemany("INSERT INTO submitted(id, worker, tag, received) VALUES (?,?,?,?)",
                       [(i, host, tag, now) for i in info["ids"]])
-        c.execute("UPDATE batches SET status='complete', videos=?, hours=?, bytes=?, completed=? "
-                  "WHERE worker=? AND tag=?", (info["videos"], info["hours"], info["bytes"], now, host, tag))
+        c.execute("UPDATE batches SET status='complete', videos=?, hours=?, bytes=?, completed=?, files=? "
+                  "WHERE worker=? AND tag=?", (info["videos"], info["hours"], info["bytes"], now,
+                                              json.dumps(_batch_files(d)), host, tag))
         c.execute("COMMIT")
     except sqlite3.IntegrityError:
         c.execute("ROLLBACK")
@@ -614,6 +642,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/healthz":
             return self.send(200, {"ok": True})
+        if method == "GET" and path == "/kit":
+            # sha256 of every worker file served below: submit.py updates an installed copy that differs
+            here = Path(__file__).resolve().parent
+            return self.send(200, {"files": {n: hashlib.sha256((here / n).read_bytes()).hexdigest()
+                                             for n in sorted(PUBLIC_FILES - {"join.sh"})}})
         if method == "GET" and path.lstrip("/") in PUBLIC_FILES:
             # the join kit: code only, no secrets, so a new machine can fetch it with just the URL
             data = (Path(__file__).resolve().parent / path.lstrip("/")).read_bytes()  # allowlisted names only
@@ -667,12 +700,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.startswith("/submit/"):
                 name = path[len("/submit/"):]
                 if method == "GET":
-                    m = SHARD.match(name) or INDEX.match(name)
-                    f = batch_dir(self.submit_dir, host, m["tag"]) / name if m else None
-                    if f is not None and f.exists():
-                        return self.send(200, {"sha256": (f.parent / (name + ".sha256")).read_text().strip(),
-                                               "bytes": f.stat().st_size})
-                    return self.send(404, {"error": "not received"})
+                    return self.send(*file_receipt(c, self.submit_dir, host, name))
                 if method == "PUT":
                     try:
                         length = int(self.headers.get("Content-Length") or 0)

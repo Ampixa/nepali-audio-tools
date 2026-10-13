@@ -107,6 +107,17 @@ Only audio, YouTube's caption and the video's public metadata leave your machine
 worker name, the contact you chose to give (if any) and your connection's public IP (used to allow one worker
 per connection).
 
+### Updates
+
+Once a day, before delivering, `submit.py` compares the installed worker files with the ones the coordinator
+publishes (`GET /kit`: sha256 of each) and replaces any that differ, after checking the download against that
+sha256 and that it compiles. Only files already installed are touched; `swarm.env`, the manifest, audio and pending
+batches never are. The downloader notices its file changed and restarts on the new version after its current
+video. To opt out, add `SWARM_NO_UPDATE=1` before `submit.py` in the `# ampixa-swarm-submit` cron line (or pass
+`--no-update`); then update by re-running `join.sh` from the same folder, which reuses your token and keeps your
+harvest. Installs from before self-update existed (joined before 2026-10-13 17:06 UTC) stay safe without it: the
+coordinator answers their older delivery logic correctly, but they only gain self-update by re-running `join.sh`.
+
 ### Options (environment variables for `join.sh`)
 
 - `SWARM_EXTRA="--audio-format 250/249/bestaudio"`: slow line (about 1 Mbit/s): downloads smaller Opus streams;
