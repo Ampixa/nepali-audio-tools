@@ -646,7 +646,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             # sha256 of every worker file served below: submit.py updates an installed copy that differs
             here = Path(__file__).resolve().parent
             return self.send(200, {"files": {n: hashlib.sha256((here / n).read_bytes()).hexdigest()
-                                             for n in sorted(PUBLIC_FILES - {"join.sh"})}})
+                                             for n in sorted(PUBLIC_FILES - {"join.sh", "refresh.sh"})}})
         if method == "GET" and path.lstrip("/") in PUBLIC_FILES:
             # the join kit: code only, no secrets, so a new machine can fetch it with just the URL
             data = (Path(__file__).resolve().parent / path.lstrip("/")).read_bytes()  # allowlisted names only

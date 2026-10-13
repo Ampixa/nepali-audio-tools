@@ -22,7 +22,7 @@ import tempfile
 import urllib.request
 
 # Pin the reviewed delivery fix: a changed endpoint must be reviewed before refreshing.
-EXPECTED = 'd27ba064ccac3c0ef7ec2120fe7c484d1aa4a82c823ed289a6a2c82d4d37232f'
+EXPECTED = 'd1338afdce761059bc5d3e0375fb16b4740cf0d394aaadef8ebc08170b8c4b87'
 url = os.environ['SWARM_URL'].rstrip('/')
 token = os.environ['SWARM_TOKEN']
 if not token:
@@ -71,6 +71,6 @@ with open('.submit.lock', 'a') as lock:
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
-        print('refresh: updated submit.py to the reviewed f7a5f6f version')
+        print('refresh: updated submit.py to the reviewed client (/batch confirmation + daily self-update)')
 print('refresh: tokens, cron, downloads and pending batches preserved; next delivery uses the update')
 PY

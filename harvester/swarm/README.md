@@ -74,7 +74,8 @@ For a custom installation, set its existing directory explicitly:
 curl -fsSL https://swarm.ampixa.com/refresh.sh | SWARM_DIR=/path/to/existing/worker sh
 ```
 
-This updates **only `submit.py`** to the reviewed `f7a5f6f` delivery fix. It checks the
+This updates **only `submit.py`** to the reviewed delivery client (`/batch` confirmation from `f7a5f6f`
+plus the daily self-update described under *Updates*, so this refresh is needed once). It checks the
 saved identity and batch API, verifies the downloaded script's SHA-256 and syntax,
 waits for an active delivery to finish, and replaces the script atomically. Tokens,
 cron/custom flags, dependencies, running downloads, manifests and pending batches
@@ -116,7 +117,7 @@ batches never are. The downloader notices its file changed and restarts on the n
 video. To opt out, add `SWARM_NO_UPDATE=1` before `submit.py` in the `# ampixa-swarm-submit` cron line (or pass
 `--no-update`); then update by re-running `join.sh` from the same folder, which reuses your token and keeps your
 harvest. Installs from before self-update existed (joined before 2026-10-13 17:06 UTC) stay safe without it: the
-coordinator answers their older delivery logic correctly, but they only gain self-update by re-running `join.sh`.
+coordinator answers their older delivery logic correctly; the one-time `refresh.sh` above gives them self-update.
 
 ### Options (environment variables for `join.sh`)
 
