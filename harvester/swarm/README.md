@@ -55,7 +55,10 @@ What it does, all inside your home folder:
    reboots, power cuts, crashes — and `# ampixa-swarm-submit` delivers the day's harvest once a day at a random
    time between 01:00 and 04:59.
 
-Re-running `join.sh` is safe; it updates everything in place.
+Re-running `join.sh` is safe; it reuses the saved token and updates everything in place. A second install folder on
+the same machine is refused (it would register again and strand what the first folder has not delivered yet), and
+so is a second device on the same connection while the first one is active. A machine that was reinstalled and has
+been quiet for an hour gets a fresh token for its old worker.
 
 ### Check that it works
 

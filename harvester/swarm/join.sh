@@ -25,6 +25,12 @@ COUNTRY="${SWARM_COUNTRY-NP}"
 EXTRA="${SWARM_EXTRA:-}"
 say() { printf 'join: %s\n' "$*"; }
 die() { printf 'join: ERROR: %s\n' "$*" >&2; exit 1; }
+# One install per machine: a second folder would register again, take the worker over and strand whatever the
+# first folder has kept but not delivered yet.
+OTHER=$(crontab -l 2>/dev/null | grep '# ampixa-swarm$' | sed -n 's/^.* cd \([^ ]*\) && .*$/\1/p' | head -1)
+if [ -n "$OTHER" ] && [ "$OTHER" != "$DIR" ]; then
+    die "this machine already runs the swarm from $OTHER; re-run with SWARM_DIR=$OTHER (or remove that install first)"
+fi
 mkdir -p "$DIR" "$BIN"
 
 PY=""
@@ -107,9 +113,7 @@ if [ -z "$SWARM_TOKEN" ]; then
     [ -n "$SWARM_TOKEN" ] || die "registration refused: $(printf '%s' "$resp" | "$PY" -c 'import json, sys; print(json.load(sys.stdin).get("error", "?"))' 2>/dev/null || printf '%s' "$resp")"
     say "registered as $(printf '%s' "$resp" | "$PY" -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
 fi
-code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SWARM_TOKEN" "$SWARM_URL/whoami")
-[ "$code" = 200 ] || die "coordinator rejected this machine's token (HTTP $code); delete $DIR/swarm.env and run again"
-
+# saved at once: if a later step fails, re-running reuses this token instead of registering again
 umask 077
 cat > "$DIR/swarm.env" <<EOF
 export SWARM_URL='$SWARM_URL'
@@ -117,6 +121,9 @@ export SWARM_TOKEN='$SWARM_TOKEN'
 export PY='$PY'
 EOF
 umask 022
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SWARM_TOKEN" "$SWARM_URL/whoami")
+[ "$code" = 200 ] || die "coordinator rejected this machine's token (HTTP $code); delete $DIR/swarm.env and run again"
+
 
 LINE="*/10 * * * * cd $DIR && . ./swarm.env && PATH=$BIN:\$HOME/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin ./keepalive.sh run.log --root . --target-hours 100000 --daily-cap-hours 150 --workers 1 --base-delay 150 --max-delay 900 --skip-delay 60 --egress-country '$COUNTRY' $EXTRA # ampixa-swarm"
 # Daily delivery at a random minute between 01:00 and 04:59, so volunteers do not all upload at once.

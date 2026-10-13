@@ -222,7 +222,11 @@ def test_open_registration_one_worker_per_connection():
     c = co.connect(pathlib.Path(tempfile.mkdtemp()) / "t.db")
     code, a = co.register(c, "203.0.113.5", {"contact": "ram@example.com"})
     assert code == 200 and a["name"].startswith("v-") and len(a["token"]) > 30
-    code, again = co.register(c, "203.0.113.5", {})  # same connection re-joins: same worker, fresh token
+    # a second device / second install on the same connection while the worker is active: refused, so the first
+    # one's undelivered harvest is never stranded
+    assert co.register(c, "203.0.113.5", {})[0] == 409
+    c.execute("UPDATE workers SET last_seen=?", (time.time() - co.TAKEOVER_IDLE_S - 60,))
+    code, again = co.register(c, "203.0.113.5", {})  # quiet for an hour (reinstalled): same worker, fresh token
     assert code == 200 and again["name"] == a["name"] and again["token"] != a["token"]
     assert c.execute("SELECT COUNT(*) FROM workers").fetchone()[0] == 1
     assert c.execute("SELECT 1 FROM workers WHERE token_sha256=?", (co.sha(a["token"]),)).fetchone() is None

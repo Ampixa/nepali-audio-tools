@@ -72,6 +72,8 @@ WORKER_COLUMNS = {"ip": "TEXT", "last_ip": "TEXT", "contact": "TEXT", "disabled"
                   "self_registered": "INTEGER NOT NULL DEFAULT 0"}
 REGISTRATIONS_PER_HOUR = 30     # self-registration is open; this only stops a script from minting thousands
 ACTIVE_S = 7 * 86400            # a connection whose worker reported within a week "has a worker"
+TAKEOVER_IDLE_S = 3600          # a re-join may take over its connection's worker only after this much silence:
+                                #   a second device (or second install) must not strand the first one's harvest
 BYTES_PER_HOUR = 16_000_000     # delivered audio is ~11.7 MB per hour; a shard bigger than the worker's
 QUOTA_SLACK = 50_000_000        #   undelivered "ok" hours can hold is refused before it is read
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
@@ -221,12 +223,17 @@ def register(c: sqlite3.Connection, ip: str, body: dict) -> tuple[int, dict]:
     now = time.time()
     c.execute("BEGIN IMMEDIATE")
     try:
-        same = c.execute("SELECT name, self_registered FROM workers WHERE disabled=0 AND "
+        same = c.execute("SELECT name, self_registered, last_seen FROM workers WHERE disabled=0 AND "
                          "(ip=? OR (last_ip=? AND last_seen>?)) ORDER BY self_registered DESC LIMIT 1",
                          (ip, ip, now - ACTIVE_S)).fetchone()
         if same and not same[1]:
             c.execute("COMMIT")
             return 409, {"error": "this internet connection already runs a worker; one worker per connection"}
+        if same and (same[2] or 0) > now - TAKEOVER_IDLE_S:
+            c.execute("COMMIT")
+            return 409, {"error": f"this connection already has an active worker ({same[0]}); one per connection. "
+                                  "If that is this machine, re-run join.sh from its existing folder (it reuses the "
+                                  "token), or stop it and try again in an hour"}
         token = secrets.token_urlsafe(32)
         if same:
             c.execute("UPDATE workers SET token_sha256=?, contact=COALESCE(?, contact), last_seen=? WHERE name=?",
