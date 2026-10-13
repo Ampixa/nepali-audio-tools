@@ -242,6 +242,125 @@ def test_open_registration_one_worker_per_connection():
     assert co.register(c, "198.51.100.99", {})[0] == 429
 
 
+# ------------------------------------------------------------------------------------------------ review of PR #3
+class _InProcessCoordinator:
+    """submit.py's Coordinator, answered by the real coordinator functions (no HTTP)."""
+
+    def __init__(self, c, root, host):
+        self.c, self.root, self.host = c, root, host
+
+    def get(self, path):
+        if path.startswith("/batch/"):
+            return 200, co.batch_status(self.c, self.host, path[len("/batch/"):])
+        name = path[len("/submit/"):]
+        m = co.SHARD.match(name) or co.INDEX.match(name)
+        f = co.batch_dir(self.root, self.host, m["tag"]) / name
+        return (200, {"sha256": (f.parent / (name + ".sha256")).read_text().strip()}) if f.exists() else (404, {})
+
+    def put_file(self, path, sha):
+        with path.open("rb") as fh:
+            return co.accept_upload(self.c, self.root, 0, self.host, path.name, path.stat().st_size, sha, fh)
+
+
+def _local_batch(tag, ids_per_shard):
+    import json
+    b = pathlib.Path(tempfile.mkdtemp()) / tag
+    b.mkdir()
+    rows = []
+    for n, ids in enumerate(ids_per_shard):
+        (b / f"vol1-{tag}-{n:05d}.tar").write_bytes(_shard(ids))
+        rows += [{"id": i, "shard": f"vol1-{tag}-{n:05d}.tar", "duration": 600} for i in ids]
+    (b / f"vol1-{tag}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return b
+
+
+def test_review_p1_only_the_lease_holder_may_report():
+    c = co.connect(pathlib.Path(tempfile.mkdtemp()) / "t.db")
+    c.execute("INSERT INTO videos(id, duration) VALUES ('ONLYVIDEO01', 600)")
+    assert co.lease(c, "owner")[1]["id"] == "ONLYVIDEO01"
+    assert co.report(c, "stranger", {"id": "ONLYVIDEO01", "status": "gone"})[0] == 403
+    assert c.execute("SELECT status, host FROM videos").fetchone() == ("leased", "owner")
+    # owner's lease expires and someone else gets it: the owner's late "ok" still counts (it did the work),
+    # but an earlier holder can never requeue the video under its new holder
+    c.execute("UPDATE videos SET lease_until=0")
+    assert co.lease(c, "other")[1]["id"] == "ONLYVIDEO01"
+    assert co.report(c, "owner", {"id": "ONLYVIDEO01", "status": "challenged"})[1]["note"].startswith("no longer")
+    assert c.execute("SELECT status, host FROM videos").fetchone() == ("leased", "other")
+    assert co.report(c, "owner", {"id": "ONLYVIDEO01", "status": "ok", "seconds": 600})[0] == 200
+    assert c.execute("SELECT status, host FROM videos").fetchone() == ("ok", "owner")
+    # leases handed out before lease_history existed are backfilled at start-up
+    c.execute("INSERT INTO videos(id, duration, status, host) VALUES ('OLDLEASE001', 600, 'leased', 'w9')")
+    assert co.backfill_lease_history(c) == 1
+    assert co.report(c, "w9", {"id": "OLDLEASE001", "status": "ok", "seconds": 600})[0] == 200
+
+
+def test_review_p1_index_on_disk_is_not_completion_and_interrupted_completion_recovers():
+    import sqlite3 as sq
+    import submit as sb
+    c, root = _delivery_db()
+    batch = _local_batch("d2610130000", [["VOLONEOK001"], ["VOLONEOK002"]])
+    remote = _InProcessCoordinator(c, root, "vol1")
+    for f in sorted(batch.glob("*.tar")):
+        assert remote.put_file(f, sb.sha256(f))[0] == 200
+    real = co.complete_batch
+
+    def crash(*a, **k):  # the database fails right where the index has been saved
+        raise sq.OperationalError("database is locked")
+    co.complete_batch = crash
+    try:
+        index = batch / "vol1-d2610130000.jsonl"
+        try:
+            remote.put_file(index, sb.sha256(index))
+        except sq.OperationalError:
+            pass
+    finally:
+        co.complete_batch = real
+    assert co.batch_status(c, "vol1", "d2610130000")["status"] == "open"
+    assert (co.batch_dir(root, "vol1", "d2610130000") / "vol1-d2610130000.jsonl").exists()
+    assert c.execute("SELECT COUNT(*) FROM submitted").fetchone()[0] == 0
+    # the client must not take the index on disk for delivery; re-sending it completes the batch
+    done = sb.deliver(remote, batch, "vol1")
+    assert done and done["status"] == "complete"
+    assert (co.batch_dir(root, "vol1", "d2610130000") / "COMPLETE.json").exists()
+    # crash between the database commit and COMPLETE.json: start-up repair writes the marker
+    (co.batch_dir(root, "vol1", "d2610130000") / "COMPLETE.json").unlink()
+    assert co.repair_batches(c, root) and (co.batch_dir(root, "vol1", "d2610130000") / "COMPLETE.json").exists()
+
+
+def test_review_p1_concurrent_uploads_cannot_jointly_cross_the_floor_or_quota():
+    root = pathlib.Path(tempfile.mkdtemp())
+    real = co.shutil.disk_usage
+
+    class Usage:
+        free = 10_000
+    co.shutil.disk_usage = lambda p: Usage
+    try:
+        assert co.reserve(root, "a", 4_000, 4_000, None) is None          # 10k free - 4k >= 4k floor
+        assert co.reserve(root, "b", 4_000, 4_000, None)[0] == 507        # would leave 2k with the first in flight
+        co.release("a", 4_000)
+        assert co.reserve(root, "b", 4_000, 4_000, None) is None
+        co.release("b", 4_000)
+        assert co.reserve(root, "a", 3_000, 0, quota=5_000) is None       # per-worker quota counts in-flight bytes
+        assert co.reserve(root, "a", 3_000, 0, quota=5_000)[0] == 413
+        co.release("a", 3_000)
+    finally:
+        co.shutil.disk_usage = real
+    assert co._in_flight == {}
+
+
+def test_review_p2_missed_confirmation_after_pull_does_not_jam_the_worker():
+    import submit as sb
+    c, root = _delivery_db()
+    batch = _local_batch("d2610130000", [["VOLONEOK001"]])
+    remote = _InProcessCoordinator(c, root, "vol1")
+    assert sb.deliver(remote, batch, "vol1")["status"] == "complete"  # ... but the worker never sees this reply
+    c.execute("UPDATE batches SET status='pulled'")                    # operator pulls; coordinator copy removed
+    import shutil as sh
+    sh.rmtree(co.batch_dir(root, "vol1", "d2610130000"))
+    again = sb.deliver(remote, batch, "vol1")                          # the worker's retry
+    assert again and again["status"] == "pulled"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

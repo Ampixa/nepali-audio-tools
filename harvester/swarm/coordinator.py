@@ -26,6 +26,8 @@ HTTP API (header "Authorization: Bearer <token>"):
   GET  /status   totals as JSON
   GET  /whoami   {"name"}: the worker name this token belongs to
   GET  /submitted              {"ids": [...]}: videos this worker has already delivered (never pack them again)
+  GET  /batch/TAG              {"status": open|complete|pulled|unknown, "videos", "hours"}: the only proof of
+                               delivery a worker may act on (a file being present is not); survives pulling
   GET  /submit/FILE            200 {"sha256", "bytes"} if the coordinator already holds FILE, else 404
   PUT  /submit/FILE            upload one file of a batch (header X-Sha256, exact Content-Length):
         WORKER-dYYMMDDHHMM-NNNNN.tar   shard (pack_stage.py layout: <id>.opus, <id>.ne-orig.vtt, <id>.json)
@@ -38,6 +40,9 @@ Rules:
 * "challenged" = this worker's IP is throttled, not a bad video: back to the queue, attempts unchanged.
 * "failed" is retried by whoever leases it next, up to MAX_ATTEMPTS, then parked as failed.
 * ok / wrong_lang / gone are final. A late "ok" for a lease that already expired is still accepted.
+* Only a worker that was handed a video (lease_history) may report on it; an earlier holder cannot requeue it.
+* A batch is complete only when the database says so (index re-sent or start-up repair finishes an interrupted one).
+* Upload admission reserves in-flight bytes under a lock: concurrent uploads cannot jointly cross the disk floor.
 """
 from __future__ import annotations
 
@@ -53,6 +58,7 @@ import shutil
 import sqlite3
 import sys
 import tarfile
+import threading
 import time
 from pathlib import Path
 
@@ -87,6 +93,8 @@ CREATE TABLE IF NOT EXISTS videos (
 CREATE INDEX IF NOT EXISTS videos_queue ON videos(status, priority, seq);
 CREATE TABLE IF NOT EXISTS workers (name TEXT PRIMARY KEY, token_sha256 TEXT UNIQUE NOT NULL,
   created REAL, last_seen REAL);
+CREATE TABLE IF NOT EXISTS lease_history (id TEXT NOT NULL, host TEXT NOT NULL, leased REAL,
+  PRIMARY KEY (id, host));
 CREATE TABLE IF NOT EXISTS submitted (id TEXT PRIMARY KEY, worker TEXT NOT NULL, tag TEXT NOT NULL, received REAL);
 CREATE TABLE IF NOT EXISTS batches (worker TEXT NOT NULL, tag TEXT NOT NULL, status TEXT NOT NULL,
   videos INTEGER, hours REAL, bytes INTEGER, completed REAL, pulled REAL, PRIMARY KEY (worker, tag));
@@ -103,6 +111,12 @@ def connect(db: Path) -> sqlite3.Connection:
         if col not in have:
             c.execute(f"ALTER TABLE workers ADD COLUMN {col} {decl}")
     return c
+
+
+def backfill_lease_history(c: sqlite3.Connection) -> int:
+    """Leases handed out before lease_history existed: record their holders so their reports are accepted."""
+    return c.execute("INSERT OR IGNORE INTO lease_history(id, host, leased) SELECT id, host, COALESCE(updated, 0) "
+                     "FROM videos WHERE status='leased' AND host IS NOT NULL").rowcount
 
 
 def sha(token: str) -> str:
@@ -127,6 +141,7 @@ def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
             return 204, None
         c.execute("UPDATE videos SET status='leased', host=?, lease_until=?, updated=? WHERE id=?",
                   (host, now + LEASE_S, now, row[0]))
+        c.execute("INSERT OR IGNORE INTO lease_history(id, host, leased) VALUES (?,?,?)", (row[0], host, now))
         c.execute("COMMIT")
         return 200, {"id": row[0], "duration": row[1]}
     except Exception:
@@ -148,13 +163,21 @@ def report(c: sqlite3.Connection, host: str, body: dict) -> tuple[int, dict]:
     now = time.time()
     c.execute("BEGIN IMMEDIATE")
     try:
-        cur = c.execute("SELECT status, attempts FROM videos WHERE id=?", (vid,)).fetchone()
+        cur = c.execute("SELECT status, attempts, host FROM videos WHERE id=?", (vid,)).fetchone()
         if cur is None:
             c.execute("ROLLBACK")
             return 404, {"error": "unknown video"}
+        # Only a worker that was handed this video may report on it (registration is open). A late report from an
+        # earlier holder whose lease expired still counts: it really did the work.
+        if not c.execute("SELECT 1 FROM lease_history WHERE id=? AND host=?", (vid, host)).fetchone():
+            c.execute("ROLLBACK")
+            return 403, {"error": "this video was not leased to you"}
         if cur[0] in ("ok", "wrong_lang", "gone"):
             c.execute("COMMIT")
             return 200, {"note": f"already final ({cur[0]})"}
+        if status in ("challenged", "failed") and not (cur[0] == "leased" and cur[2] == host):
+            c.execute("COMMIT")  # an earlier holder must not requeue the video under its current holder
+            return 200, {"note": "no longer your lease; ignored"}
         if status in ("ok", "wrong_lang", "gone"):
             c.execute("UPDATE videos SET status=?, host=?, lease_until=NULL, seconds=?, error=?, updated=? "
                       "WHERE id=?", (status, host, seconds if status == "ok" else None, error or None, now, vid))
@@ -382,6 +405,101 @@ def check_index(host: str, tag: str, d: Path, path: Path) -> dict:
             "bytes": sum((d / s).stat().st_size for s in shards)}
 
 
+# Upload admission. The server is threaded: free space and per-worker quota are checked together with the bytes
+# other uploads are still writing, under one lock, so concurrent uploads cannot jointly cross the floor or a quota.
+# (Single process by design: the systemd unit runs one coordinator.)
+_ADMIT = threading.Lock()
+_in_flight: dict[str, int] = {}  # worker -> bytes currently being received
+
+
+def reserve(root: Path, host: str, length: int, min_free: int, quota: int | None) -> tuple[int, dict] | None:
+    """Admit an upload of `length` bytes, or say why not. On success the bytes stay reserved until release()."""
+    with _ADMIT:
+        mine, total = _in_flight.get(host, 0), sum(_in_flight.values())
+        if quota is not None and length + mine > quota:
+            return 413, {"error": "larger than the audio you have reported and not yet delivered"}
+        root.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(root).free - total - length < min_free:
+            return 507, {"error": "coordinator disk is near its floor; the batch is kept on your side, retry later"}
+        _in_flight[host] = mine + length
+    return None
+
+
+def release(host: str, length: int) -> None:
+    with _ADMIT:
+        left = _in_flight.get(host, 0) - length
+        if left > 0:
+            _in_flight[host] = left
+        else:
+            _in_flight.pop(host, None)
+
+
+def batch_status(c: sqlite3.Connection, host: str, tag: str) -> dict:
+    row = c.execute("SELECT status, videos, hours FROM batches WHERE worker=? AND tag=?", (host, tag)).fetchone()
+    if not row:
+        return {"tag": tag, "status": "unknown"}
+    return {"tag": tag, "status": row[0], "videos": row[1], "hours": row[2]}
+
+
+def _write_complete_marker(d: Path, host: str, tag: str, videos, hours) -> None:
+    files = {p.name: (d / (p.name + ".sha256")).read_text().strip()
+             for p in sorted(d.iterdir()) if SHARD.match(p.name) or INDEX.match(p.name)}
+    tmp = d / "COMPLETE.json.tmp"
+    tmp.write_text(json.dumps({"worker": host, "tag": tag, "files": files, "videos": videos, "hours": hours}))
+    os.replace(tmp, d / "COMPLETE.json")  # the operator only ever sees a whole marker
+
+
+def complete_batch(c: sqlite3.Connection, root: Path, host: str, tag: str) -> tuple[int, dict]:
+    """Finish a batch whose index is on disk. Idempotent: safe to call again after any interruption.
+    Order: database (videos recorded as delivered + status complete) first, then the COMPLETE.json the operator
+    pulls by; a crash between the two is repaired by the next call (re-sent index, or repair_batches at start)."""
+    st = batch_status(c, host, tag)
+    d = batch_dir(root, host, tag)
+    if st["status"] == "pulled":
+        return 200, {"ok": True, **st}
+    if st["status"] == "complete":
+        if not (d / "COMPLETE.json").exists():
+            _write_complete_marker(d, host, tag, st["videos"], st["hours"])
+        return 200, {"ok": True, **st}
+    index = d / f"{host}-{tag}.jsonl"
+    if not index.exists():
+        return 409, {"error": "the index of this batch has not been received"}
+    try:
+        info = check_index(host, tag, d, index)
+    except UploadError as exc:
+        return exc.code, {"error": str(exc)}
+    now = time.time()
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        c.execute("INSERT OR IGNORE INTO batches(worker, tag, status) VALUES (?,?, 'open')", (host, tag))
+        c.executemany("INSERT INTO submitted(id, worker, tag, received) VALUES (?,?,?,?)",
+                      [(i, host, tag, now) for i in info["ids"]])
+        c.execute("UPDATE batches SET status='complete', videos=?, hours=?, bytes=?, completed=? "
+                  "WHERE worker=? AND tag=?", (info["videos"], info["hours"], info["bytes"], now, host, tag))
+        c.execute("COMMIT")
+    except sqlite3.IntegrityError:
+        c.execute("ROLLBACK")
+        return 409, {"error": "some of these videos were delivered in another batch"}
+    except Exception:
+        c.execute("ROLLBACK")
+        raise
+    _write_complete_marker(d, host, tag, info["videos"], info["hours"])
+    return 200, {"ok": True, **batch_status(c, host, tag)}
+
+
+def repair_batches(c: sqlite3.Connection, root: Path) -> list[str]:
+    """At start-up: finish every batch whose index arrived but whose completion was interrupted."""
+    done = []
+    for idx in sorted((root / "incoming").glob("*/*/*.jsonl")):
+        m = INDEX.match(idx.name)
+        if not m or idx.parent.name != m["tag"] or idx.parent.parent.name != m["w"]:
+            continue
+        if batch_status(c, m["w"], m["tag"])["status"] != "pulled" and not (idx.parent / "COMPLETE.json").exists():
+            code, obj = complete_batch(c, root, m["w"], m["tag"])
+            done.append(f"{m['w']}/{m['tag']}: {code} {obj.get('status', obj.get('error'))}")
+    return done
+
+
 def accept_upload(c: sqlite3.Connection, root: Path, min_free: int, host: str, name: str, length: int,
                   want_sha: str, body) -> tuple[int, dict]:
     m_shard, m_index = SHARD.match(name), INDEX.match(name)
@@ -394,71 +512,64 @@ def accept_upload(c: sqlite3.Connection, root: Path, min_free: int, host: str, n
     if not 0 < length <= limit:
         return 413, {"error": f"Content-Length must be 1..{limit}"}
     tag = m["tag"]
-    row = c.execute("SELECT status FROM batches WHERE worker=? AND tag=?", (host, tag)).fetchone()
-    if row and row[0] != "open":
-        return 409, {"error": f"batch {tag} is already {row[0]}"}
+    st = batch_status(c, host, tag)["status"]
+    if st in ("complete", "pulled"):
+        if m_index:  # the sender missed our confirmation: confirm again
+            return complete_batch(c, root, host, tag)
+        return 409, {"error": f"batch {tag} is already {st}"}
     d = batch_dir(root, host, tag)
     final = d / name
     if final.exists():
-        same = (d / (name + ".sha256")).read_text().strip() == want_sha
-        return (200, {"note": "already received"}) if same else (409, {"error": "a different file has this name"})
+        if (d / (name + ".sha256")).read_text().strip() != want_sha:
+            return 409, {"error": "a different file has this name"}
+        if m_index:  # index already here but the batch is not complete: finish it now
+            return complete_batch(c, root, host, tag)
+        return 200, {"note": "already received"}
+    quota = None
     if m_shard:  # a shard can only be as big as the audio this worker has reported and not yet delivered
         undelivered = c.execute("SELECT COALESCE(SUM(seconds), 0) FROM videos WHERE status='ok' AND host=? "
                                 "AND id NOT IN (SELECT id FROM submitted)", (host,)).fetchone()[0]
         held = sum(p.stat().st_size for b in (root / "incoming" / host).glob("*")
                    if b.is_dir() and not (b / "COMPLETE.json").exists() for p in b.glob("*.tar"))
-        if length > undelivered / 3600 * BYTES_PER_HOUR + QUOTA_SLACK - held:
-            return 413, {"error": "larger than the audio you have reported and not yet delivered"}
-    d.mkdir(parents=True, exist_ok=True)
-    if shutil.disk_usage(d).free - length < min_free:
-        return 507, {"error": "coordinator disk is near its floor; the batch is kept on your side, retry later"}
-    c.execute("INSERT OR IGNORE INTO batches(worker, tag, status) VALUES (?,?, 'open')", (host, tag))
-    part = d / (name + ".part")
-    h, got = hashlib.sha256(), 0
+        quota = int(undelivered / 3600 * BYTES_PER_HOUR + QUOTA_SLACK - held)
+    refused = reserve(root, host, length, min_free, quota)
+    if refused:
+        return refused
     try:
-        with part.open("wb") as fh:
-            while got < length:
-                chunk = body.read(min(1 << 20, length - got))
-                if not chunk:
-                    break
-                fh.write(chunk)
-                h.update(chunk)
-                got += len(chunk)
-        if got != length:
-            raise UploadError(400, f"connection closed after {got} of {length} bytes")
-        if h.hexdigest() != want_sha:
-            raise UploadError(400, "sha256 of the received bytes does not match X-Sha256")
-        info = None
-        if m_shard:
-            ids = check_shard(c, host, part)
-            (d / (name + ".ids")).write_text(json.dumps(sorted(ids)))
-        else:
-            info = check_index(host, tag, d, part)
-        (d / (name + ".sha256")).write_text(want_sha)
-        os.replace(part, final)
-    except UploadError as exc:
-        return exc.code, {"error": str(exc)}
+        d.mkdir(parents=True, exist_ok=True)
+        c.execute("INSERT OR IGNORE INTO batches(worker, tag, status) VALUES (?,?, 'open')", (host, tag))
+        part = d / (name + ".part")
+        h, got = hashlib.sha256(), 0
+        try:
+            with part.open("wb") as fh:
+                while got < length:
+                    chunk = body.read(min(1 << 20, length - got))
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    h.update(chunk)
+                    got += len(chunk)
+            if got != length:
+                raise UploadError(400, f"connection closed after {got} of {length} bytes")
+            if h.hexdigest() != want_sha:
+                raise UploadError(400, "sha256 of the received bytes does not match X-Sha256")
+            if m_shard:
+                ids = check_shard(c, host, part)
+                (d / (name + ".ids")).write_text(json.dumps(sorted(ids)))
+            else:
+                check_index(host, tag, d, part)
+            (d / (name + ".sha256")).write_text(want_sha)
+            os.replace(part, final)
+        except UploadError as exc:
+            return exc.code, {"error": str(exc)}
+        finally:
+            if part.exists():
+                part.unlink()  # a failed or rejected upload leaves nothing behind
     finally:
-        if part.exists():
-            part.unlink()  # a failed or rejected upload leaves nothing behind
-    if info is None:
+        release(host, length)
+    if m_shard:
         return 200, {"ok": True, "received": name}
-    now = time.time()
-    files = {p.name: (d / (p.name + ".sha256")).read_text().strip()
-             for p in sorted(d.iterdir()) if SHARD.match(p.name) or INDEX.match(p.name)}
-    c.execute("BEGIN IMMEDIATE")
-    try:
-        c.executemany("INSERT INTO submitted(id, worker, tag, received) VALUES (?,?,?,?)",
-                      [(i, host, tag, now) for i in info["ids"]])
-        c.execute("UPDATE batches SET status='complete', videos=?, hours=?, bytes=?, completed=? "
-                  "WHERE worker=? AND tag=?", (info["videos"], info["hours"], info["bytes"], now, host, tag))
-        c.execute("COMMIT")
-    except sqlite3.IntegrityError:
-        c.execute("ROLLBACK")
-        return 409, {"error": "some of these videos were delivered in another batch"}
-    (d / "COMPLETE.json").write_text(json.dumps({"worker": host, "tag": tag, "files": files,
-                                                 "videos": info["videos"], "hours": info["hours"]}))
-    return 200, {"ok": True, "complete": tag, "videos": info["videos"], "hours": info["hours"]}
+    return complete_batch(c, root, host, tag)
 
 
 # ------------------------------------------------------------------------------------------------ HTTP
@@ -545,6 +656,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200, status(c))
             if method == "GET" and path == "/whoami":
                 return self.send(200, {"name": host})
+            if method == "GET" and path.startswith("/batch/"):
+                tag = path[len("/batch/"):]
+                if not re.fullmatch(r"d\d{10}", tag):
+                    return self.send(400, {"error": "tag must be dYYMMDDHHMM"})
+                return self.send(200, batch_status(c, host, tag))
             if method == "GET" and path == "/submitted":
                 return self.send(200, {"ids": [r[0] for r in c.execute(
                     "SELECT id FROM submitted WHERE worker=? ORDER BY id", (host,))]})
@@ -625,6 +741,9 @@ def main() -> int:
         Handler.db = a.db
         Handler.submit_dir = submit_dir
         Handler.min_free = int(a.min_free_gb * 1e9)
+        print(f"lease history backfilled for {backfill_lease_history(c)} open leases", flush=True)
+        for line in repair_batches(c, submit_dir):
+            print(f"repaired interrupted batch {line}", flush=True)
         srv = http.server.ThreadingHTTPServer((a.bind, a.port), Handler)
         print(f"coordinator on http://{a.bind}:{a.port} db={a.db}", flush=True)
         srv.serve_forever()

@@ -123,37 +123,54 @@ def pack(root: Path, name: str, delivered: set, pending: Path, shard_gb: float) 
     return out
 
 
+DONE = ("complete", "pulled")
+
+
 def deliver(co: Coordinator, batch: Path, name: str) -> dict | None:
+    """Send one batch. Returns the coordinator's batch record once it says complete (or already pulled), else None.
+    Only that database record counts as delivery: a file being present on the coordinator does not."""
     tag = batch.name
+    code, st = co.get(f"/batch/{tag}")
+    if code != 200:
+        log(f"  could not ask about batch {tag} ({code} {st.get('error', st)}); kept for the next run")
+        return None
+    if st.get("status") in DONE:  # finished earlier and we missed the reply (maybe even pulled since)
+        log(f"  batch {tag} is already {st['status']} on the coordinator")
+        return st
     shards = sorted(batch.glob(f"{name}-{tag}-*.tar"))
     index = batch / f"{name}-{tag}.jsonl"
     if not shards or not index.is_file():
         log(f"  batch {tag} is incomplete on disk (no shards or no index); discarding it, it will be repacked")
         shutil.rmtree(batch)
         return None
-    for f in shards + [index]:
+    for f in shards:
         sha = sha256(f)
         code, have = co.get(f"/submit/{f.name}")
         if code == 200 and have.get("sha256") == sha:
             log(f"  {f.name}: already on the coordinator")
-            if f == index:  # delivered earlier; only the local clean-up was missing
-                return {"note": "delivered earlier"}
             continue
         t0 = time.time()
         code, obj = co.put_file(f, sha)
         if code != 200:
             log(f"  {f.name}: refused ({code}) {obj.get('error', obj)}; batch {tag} kept for the next run")
             return None
-        mb = f.stat().st_size / 1e6
-        log(f"  {f.name}: {mb:.0f} MB in {time.time() - t0:.0f} s {obj.get('note', '')}")
-        if f == index:
-            return obj
+        log(f"  {f.name}: {f.stat().st_size / 1e6:.0f} MB in {time.time() - t0:.0f} s {obj.get('note', '')}")
+    # the index always goes last, also when it was sent before: the coordinator (re)finishes the batch and answers
+    # with the batch record, so an interrupted completion on its side is completed now
+    code, obj = co.put_file(index, sha256(index))
+    if code == 200 and obj.get("status") in DONE:
+        return obj
+    log(f"  {index.name}: not confirmed ({code}) {obj.get('error', obj)}; batch {tag} kept for the next run")
     return None
 
 
 def cleanup(root: Path, batch: Path, name: str):
     """After a confirmed batch: drop the delivered audio + captions, then the batch folder."""
     index = batch / f"{name}-{batch.name}.jsonl"
+    if not index.is_file():  # confirmed by the coordinator, but our copy of the index is gone: keep the audio
+        shutil.rmtree(batch)
+        log(f"  batch {batch.name} confirmed but its local index is missing; local audio kept")
+        return
     ids = [json.loads(l)["id"] for l in index.read_text(encoding="utf-8").splitlines() if l.strip()]
     freed = 0
     for vid in ids:

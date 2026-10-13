@@ -525,7 +525,7 @@ class Coordinator:
                 if code == 200:
                     return
                 print(f"  report {vid} {status}: coordinator said {code} {obj}", flush=True)
-                if code in (400, 401, 404):
+                if code in (400, 401, 403, 404):
                     return  # will not succeed on retry
             except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
                 print(f"  report {vid} {status} failed ({exc}); try {attempt + 1}/3", flush=True)
