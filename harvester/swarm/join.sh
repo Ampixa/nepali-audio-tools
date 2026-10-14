@@ -125,12 +125,52 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SWARM_T
 [ "$code" = 200 ] || die "coordinator rejected this machine's token (HTTP $code); delete $DIR/swarm.env and run again"
 
 
-LINE="*/10 * * * * cd $DIR && . ./swarm.env && PATH=$BIN:\$HOME/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin ./keepalive.sh run.log --root . --target-hours 100000 --daily-cap-hours 150 --workers 1 --base-delay 150 --max-delay 900 --skip-delay 60 --egress-country '$COUNTRY' $EXTRA # ampixa-swarm"
+RUNPATH="$BIN:\$HOME/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+ARGS="--root . --target-hours 100000 --daily-cap-hours 150 --workers 1 --base-delay 150 --max-delay 900 --skip-delay 60 --egress-country '$COUNTRY' $EXTRA"
+LINE="*/10 * * * * cd $DIR && . ./swarm.env && PATH=$RUNPATH ./keepalive.sh run.log $ARGS # ampixa-swarm"
 # Daily delivery at a random minute between 01:00 and 04:59, so volunteers do not all upload at once.
 MIN=$(awk 'BEGIN{srand(); print int(rand()*60)}'); HOUR=$(awk 'BEGIN{srand(); print 1+int(rand()*4)}')
 SUBMIT="$MIN $HOUR * * * cd $DIR && . ./swarm.env && \$PY submit.py --root . >> submit.log 2>&1 # ampixa-swarm-submit"
+command -v crontab >/dev/null 2>&1 ||
+    die "crontab is missing (Debian/Ubuntu: sudo apt install cron; Fedora: sudo dnf install cronie; Arch: sudo pacman -S cronie)"
 (crontab -l 2>/dev/null | grep -v -e '# ampixa-swarm$' -e '# ampixa-swarm-submit$' || true; echo "$LINE"; echo "$SUBMIT") | crontab -
-say "cron installed; the worker starts within 10 minutes. Log: $DIR/run.log"
-say "audio lands in $DIR/audio16k (about 11 MB per hour of speech)"
-say "every day at $(printf %02d:%02d "$HOUR" "$MIN") the harvest is delivered (log: $DIR/submit.log);"
-say "delivered audio is removed from this machine once the coordinator confirms it"
+crontab -l 2>/dev/null | grep -q '# ampixa-swarm$' || die "could not install the cron entries"
+say "cron entries installed (restart every 10 minutes; daily delivery at $(printf %02d:%02d "$HOUR" "$MIN"))"
+
+# cron only runs the entries if its service is running: many desktops (Arch, Fedora, Manjaro), WSL and containers
+# install crontab without starting the service, and then nothing ever runs. macOS runs cron on demand.
+CRON_OK=yes
+if [ "$(uname -s)" = Linux ]; then
+    if ! pgrep -x cron >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1 && ! pgrep -f '(^|/)cronie' >/dev/null 2>&1; then
+        CRON_OK=no
+    fi
+fi
+
+# Start the downloader now instead of waiting for cron's next tick; its lock makes the cron start a no-op later.
+NOWPATH="$BIN:$HOME/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"  # RUNPATH, expanded for this shell
+(cd "$DIR" && . ./swarm.env && PATH="$NOWPATH" nohup sh -c "./keepalive.sh run.log $ARGS" >/dev/null 2>&1 &)
+say "starting the downloader now..."
+i=0; state=""
+while [ $i -lt 90 ]; do
+    if [ -f "$DIR/run.log" ]; then
+        if grep -q "leasing one video at a time" "$DIR/run.log" 2>/dev/null; then state=running; break; fi
+        if grep -q "ABORT" "$DIR/run.log" 2>/dev/null; then state=aborted; break; fi
+    fi
+    sleep 3; i=$((i + 3))
+done
+case "$state" in
+    running) say "the downloader is running and connected to $SWARM_URL. Follow it: tail -f $DIR/run.log" ;;
+    aborted) say "WARNING: the downloader stopped at once:"; tail -n 5 "$DIR/run.log" | sed 's/^/    /'
+             say "it retries by itself in 6 hours; if the reason above is a VPN, turn it off" ;;
+    *)       say "WARNING: the downloader has not connected yet (90 s). Last lines of $DIR/run.log:"
+             tail -n 8 "$DIR/run.log" 2>/dev/null | sed 's/^/    /' ;;
+esac
+if [ "$CRON_OK" = no ]; then
+    say "WARNING: no cron service is running on this machine, so the downloader will NOT restart after a reboot"
+    say "and the daily delivery will NOT run. Start cron once and it stays on:"
+    say "    sudo systemctl enable --now cron      (Debian/Ubuntu)"
+    say "    sudo systemctl enable --now cronie    (Fedora, Arch, Manjaro)"
+    say "    on WSL: sudo service cron start   (and add it to your WSL startup)"
+fi
+say "audio lands in $DIR/audio16k (about 11 MB per hour of speech); delivered audio is removed once the"
+say "coordinator confirms it. Pause: comment out the two '# ampixa-swarm' lines in crontab -e."

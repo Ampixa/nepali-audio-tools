@@ -53,7 +53,10 @@ What it does, all inside your home folder:
 3. stores the token in `~/ampixa-swarm/swarm.env`, readable only by you (re-running `join.sh` reuses it);
 4. adds two cron entries: `# ampixa-swarm` (re)starts the downloader every 10 minutes if it is not running — after
    reboots, power cuts, crashes — and `# ampixa-swarm-submit` delivers the day's harvest once a day at a random
-   time between 01:00 and 04:59.
+   time between 01:00 and 04:59;
+5. starts the downloader right away and waits up to 90 s until it has connected to the coordinator, then says so
+   (or shows why not). If no cron service is running (common on Arch / Fedora / Manjaro desktops, WSL and
+   containers), it warns that restarts and the daily delivery will not happen and prints the command to start cron.
 
 Re-running `join.sh` is safe; it reuses the saved token and updates everything in place. A second install folder on
 the same machine is refused (it would register again and strand what the first folder has not delivered yet), and
