@@ -32,6 +32,14 @@ def test_lease_follows_priority_and_skips_held():
     assert co.lease(c, "w2")[0] == 204
 
 
+def test_short_videos_are_never_leased_but_unknown_length_is():
+    c = _db()
+    c.execute("UPDATE videos SET duration=? WHERE id='HINDU000001'", (co.MIN_SECONDS - 1,))
+    c.execute("UPDATE videos SET duration=0 WHERE id='BUDDHIST001'")
+    assert [co.lease(c, "w1")[1]["id"] for _ in range(2)] == ["BUDDHIST001", "CHRISTIAN01"]
+    assert co.lease(c, "w2")[0] == 204
+
+
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():
     c = _db()
     vid = co.lease(c, "w1")[1]["id"]

@@ -65,6 +65,7 @@ from pathlib import Path
 LEASE_S = 3 * 3600          # longest video (~4 h) downloads in minutes; 3 h only matters when a worker died
 MAX_HELD = 3                # one worker process holds 1; slack for a report that got lost on the way
 MAX_ATTEMPTS = 3
+MIN_SECONDS = 600           # shorter clips cost a full YouTube request for minutes of audio; 0 = length unknown, still leased
 VID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 STATUSES = {"ok", "wrong_lang", "gone", "failed", "challenged"}
 PUBLIC_FILES = {"join.sh", "refresh.sh", "yt_harvest.py", "keepalive.sh", "submit.py", "pack_stage.py"}  # join kit, no token
@@ -136,8 +137,9 @@ def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
         if held >= MAX_HELD:
             c.execute("COMMIT")
             return 429, {"error": f"{host} already holds {held} leases"}
-        row = c.execute("SELECT id, duration FROM videos WHERE status='queued' "
-                        "ORDER BY priority, seq LIMIT 1").fetchone()
+        row = c.execute("SELECT id, duration FROM videos WHERE status='queued' AND "
+                        "(COALESCE(duration, 0) = 0 OR duration >= ?) ORDER BY priority, seq LIMIT 1",
+                        (MIN_SECONDS,)).fetchone()
         if row is None:
             c.execute("COMMIT")
             return 204, None
