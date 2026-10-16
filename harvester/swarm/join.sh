@@ -148,7 +148,9 @@ fi
 
 # Start the downloader now instead of waiting for cron's next tick; its lock makes the cron start a no-op later.
 NOWPATH="$BIN:$HOME/.deno/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"  # RUNPATH, expanded for this shell
-(cd "$DIR" && . ./swarm.env && PATH="$NOWPATH" nohup sh -c "./keepalive.sh run.log $ARGS" >/dev/null 2>&1 &)
+# The redirect is on the whole subshell: sh keeps an intermediate shell around for the background job, and if it
+# held our stdout, `ssh host 'curl ... | sh'` or `join.sh | tee` would never return.
+(cd "$DIR" && . ./swarm.env && PATH="$NOWPATH" nohup sh -c "./keepalive.sh run.log $ARGS" &) >/dev/null 2>&1 </dev/null
 say "starting the downloader now..."
 i=0; state=""
 while [ $i -lt 90 ]; do
