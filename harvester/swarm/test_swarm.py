@@ -13,6 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import coordinator as co  # noqa: E402
 import label_channels as lc  # noqa: E402
 import make_queue as mq  # noqa: E402
+import reprioritize as rp  # noqa: E402
 import yt_harvest as yh  # noqa: E402
 
 
@@ -38,6 +39,22 @@ def test_short_videos_are_never_leased_but_unknown_length_is():
     c.execute("UPDATE videos SET duration=0 WHERE id='BUDDHIST001'")
     assert [co.lease(c, "w1")[1]["id"] for _ in range(2)] == ["BUDDHIST001", "CHRISTIAN01"]
     assert co.lease(c, "w2")[0] == 204
+
+
+def test_low_yield_channel_goes_behind_every_untried_channel():
+    path = pathlib.Path(tempfile.mkdtemp()) / "t.db"
+    c = co.connect(path)
+    rows = [(f"POOR{i:07d}", "UCpoor", "religious_hindu", "ok" if i < 3 else "wrong_lang") for i in range(60)]
+    rows += [("POORQUEUED1", "UCpoor", "religious_hindu", "queued"), ("NEWCHRIST01", "UCnew", "religious_christian", "queued")]
+    c.executemany("INSERT INTO videos(id, duration, channel_id, category, status, priority, seq) VALUES (?,900,?,?,?,0,0)", rows)
+    c.commit()
+    argv, sys.argv = sys.argv, ["reprioritize.py", str(path)]
+    try:
+        rp.main()
+    finally:
+        sys.argv = argv
+    prio = dict(c.execute("SELECT id, priority FROM videos WHERE status='queued'"))
+    assert prio == {"POORQUEUED1": 810, "NEWCHRIST01": 501}, prio
 
 
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():

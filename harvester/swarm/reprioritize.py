@@ -2,14 +2,17 @@
 """Re-rank the coordinator queue by each channel's ne-orig track record. Run hourly from cron.
 
 usage: reprioritize.py swarm.db [--dry-run]
-priority = category*10 + tier (proven 0, untried 1, weak 2); channels with no kept video out of >= 8 tried go to
-900+category at the very end. "kept" = status ok; "tried" = ok + wrong_lang (wrong_lang includes no-ne-orig).
+priority = category*10 + tier (proven 0, untried 1, weak 2); channels whose smoothed keep rate is below POOR go to
+800+category, after every category's untried channels (those keep ~28%); channels with no kept video out of >= 8
+tried go to 900+category at the very end. "kept" = status ok; "tried" = ok + wrong_lang (wrong_lang includes no-ne-orig).
 Category order stays (Hindu devotional first, Christian last); within it, channels that keep delivering go first.
 Without this the queue drifts into untried channels as proven ones run out and yield drops by half (2026-10-10).
 """
 import collections
 import sqlite3
 import sys
+
+POOR = 0.2  # 2026-10-16: weak Hindu channels at 2-5% ate a whole morning ahead of untried Buddhist/other channels
 
 # "pinned" = channels asked for by name (e.g. CR7 Horaa streams for turn-taking, 2026-10-10): ahead of everything.
 CATEGORY_PRIORITY = {"pinned": 0, "religious_hindu": 10, "religious_buddhist": 20, "news": 30, "talk_vlog": 30, "kids": 30,
@@ -33,6 +36,8 @@ def main() -> int:
             tier, p = "dead", 900 + base
         elif (g + 1) / (g + b + 3) >= 0.5:
             tier, p = "proven", base * 10
+        elif (g + 1) / (g + b + 3) < POOR:
+            tier, p = "poor", 800 + base
         else:
             tier, p = "weak", base * 10 + 2
         tiers[tier] += 1
