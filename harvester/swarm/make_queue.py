@@ -32,11 +32,12 @@ def read_candidates(path: Path):
             if line.strip():
                 r = json.loads(line)
                 yield {"id": r.get("video_id") or r.get("id"), "channel_id": r.get("channel_id"),
-                       "channel": r.get("channel"), "duration": r.get("duration_sec") or r.get("duration")}
+                       "channel": r.get("channel"), "duration": r.get("duration_sec") or r.get("duration"),
+                       "upload_date": r.get("upload_date")}
     else:
         for r in csv.DictReader(path.open(encoding="utf-8")):
             yield {"id": r.get("video_id"), "channel_id": r.get("channel_id"), "channel": r.get("channel"),
-                   "duration": r.get("duration_sec")}
+                   "duration": r.get("duration_sec"), "upload_date": r.get("upload_date")}
 
 
 def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float, max_dur: float):
@@ -66,7 +67,7 @@ def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float
             continue
         cat = lab["category"] if lab else "other"
         by_channel[r["channel_id"]].append({"id": vid, "duration": int(dur), "channel_id": r["channel_id"],
-                                             "channel": r["channel"], "category": cat,
+                                             "channel": r["channel"], "category": cat, "upload_date": r.get("upload_date"),
                                              "priority": PRIORITY.get(cat, DEFAULT_PRIORITY)})
     channels = sorted(by_channel.values(), key=lambda rows: (rows[0]["priority"], -sum(x["duration"] for x in rows)))
     return [row for rows in channels for row in rows], why

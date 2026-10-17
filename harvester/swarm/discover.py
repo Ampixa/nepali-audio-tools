@@ -14,6 +14,7 @@ Outputs (appends, resumable): OUT_DIR/candidates.jsonl, OUT_DIR/discover_state.j
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import random
 import re
@@ -58,6 +59,15 @@ RELIGIOUS_QUERIES = [
 BLOCK_HINTS = ("sign in to confirm", "not a bot", "http error 429", "too many requests", "unusual traffic")
 
 
+def upload_date(e: dict) -> str | None:
+    """YYYYMMDD from a flat entry. With approximate_date, flat entries carry only `timestamp` ("2 years ago");
+    upload_date is filled in by yt-dlp's later processing, which extract_flat skips."""
+    if e.get("upload_date"):
+        return e["upload_date"]
+    ts = e.get("timestamp")
+    return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y%m%d") if ts else None
+
+
 class Discover:
     def __init__(self, out: Path, exclude: set[str]):
         self.out = out
@@ -91,7 +101,9 @@ class Discover:
         time.sleep(random.uniform(4, 9))
         self.requests += 1
         opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "skip_download": True,
-                "socket_timeout": 30, "playlistend": self.playlistend}
+                "socket_timeout": 30, "playlistend": self.playlistend,
+                # "2 years ago" -> upload_date: the coordinator skips pre-2025 uploads (no ne-orig captions)
+                "extractor_args": {"youtubetab": {"approximate_date": [""]}}}
         try:
             with yt_dlp.YoutubeDL(opts) as y:
                 info = y.extract_info(url, download=False)
@@ -116,7 +128,7 @@ class Discover:
                 title = e.get("title") or ""
                 row = {"video_id": vid, "url": f"https://www.youtube.com/watch?v={vid}", "title": title,
                        "channel": e.get("channel") or e.get("uploader") or "", "channel_id": e.get("channel_id") or "",
-                       "duration_sec": dur, "lane": lane, "found_by": source,
+                       "duration_sec": dur, "upload_date": upload_date(e), "lane": lane, "found_by": source,
                        "child_speech_candidate": bool(child or CHILD_TITLE_RE.search(title)),
                        "child_title_match": bool(CHILD_TITLE_RE.search(title)), **(extra or {})}
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")

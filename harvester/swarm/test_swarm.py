@@ -10,6 +10,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import backfill_dates as bd  # noqa: E402
 import coordinator as co  # noqa: E402
 import label_channels as lc  # noqa: E402
 import make_queue as mq  # noqa: E402
@@ -72,6 +73,19 @@ def test_channel_that_stopped_captioning_is_ranked_on_its_recent_tries():
     finally:
         sys.argv = argv
     assert c.execute("SELECT priority FROM videos WHERE id='FADEQUEUED1'").fetchone()[0] == 810
+
+
+def test_pre_2025_uploads_are_never_leased_but_undated_ones_are():
+    c = _db()
+    c.execute("UPDATE videos SET upload_date='20240630' WHERE id='HINDU000001'")
+    c.execute("UPDATE videos SET upload_date=? WHERE id='BUDDHIST001'", (co.MIN_UPLOAD,))
+    assert [co.lease(c, "w1")[1]["id"] for _ in range(2)] == ["BUDDHIST001", "CHRISTIAN01"]  # CHRISTIAN01 undated
+    assert co.lease(c, "w2")[0] == 204
+
+
+def test_backfill_parses_dated_lines_only():
+    out = "WARNING: [youtube:tab] Incomplete yt initial data\nAAAAAAAAAAA 20250312\nBBBBBBBBBBB NA\nshort 20250101\n"
+    assert bd.parse(out) == {"AAAAAAAAAAA": "20250312"}
 
 
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():

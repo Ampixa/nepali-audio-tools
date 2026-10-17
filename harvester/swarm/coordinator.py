@@ -65,6 +65,10 @@ from pathlib import Path
 LEASE_S = 3 * 3600          # longest video (~4 h) downloads in minutes; 3 h only matters when a worker died
 MAX_HELD = 3                # one worker process holds 1; slack for a report that got lost on the way
 MAX_ATTEMPTS = 3
+# YouTube's Nepali auto-captions (ne-orig) exist on uploads from ~2025 on: 1 kept of 347 tried from 2020-24 vs 41%
+# (2025) and 84% (2026) on two re-listed channels, and 99% of kept videos are 2025+ (2026-10-17). upload_date comes
+# from yt-dlp's approximate_date (granularity "1 year ago"); NULL = unknown, still leased.
+MIN_UPLOAD = "20250101"
 MIN_SECONDS = 600           # shorter clips cost a full YouTube request for minutes of audio; 0 = length unknown, still leased
 VID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 STATUSES = {"ok", "wrong_lang", "gone", "failed", "challenged"}
@@ -111,6 +115,8 @@ def connect(db: Path) -> sqlite3.Connection:
     for col, decl in WORKER_COLUMNS.items():  # databases created before self-registration
         if col not in have:
             c.execute(f"ALTER TABLE workers ADD COLUMN {col} {decl}")
+    if "upload_date" not in {r[1] for r in c.execute("PRAGMA table_info(videos)")}:
+        c.execute("ALTER TABLE videos ADD COLUMN upload_date TEXT")  # YYYYMMDD, approximate; see MIN_UPLOAD
     if "files" not in {r[1] for r in c.execute("PRAGMA table_info(batches)")}:
         c.execute("ALTER TABLE batches ADD COLUMN files TEXT")  # {file: sha256} of a completed batch
     return c
@@ -138,8 +144,8 @@ def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
             c.execute("COMMIT")
             return 429, {"error": f"{host} already holds {held} leases"}
         row = c.execute("SELECT id, duration FROM videos WHERE status='queued' AND "
-                        "(COALESCE(duration, 0) = 0 OR duration >= ?) ORDER BY priority, seq LIMIT 1",
-                        (MIN_SECONDS,)).fetchone()
+                        "(COALESCE(duration, 0) = 0 OR duration >= ?) AND (upload_date IS NULL OR upload_date >= ?) "
+                        "ORDER BY priority, seq LIMIT 1", (MIN_SECONDS, MIN_UPLOAD)).fetchone()
         if row is None:
             c.execute("COMMIT")
             return 204, None
@@ -794,9 +800,10 @@ def main() -> int:
             if not VID.match(str(r.get("id", ""))):
                 continue
             seq += 1
-            c.execute("INSERT OR IGNORE INTO videos(id, duration, channel_id, channel, category, priority, seq) "
-                      "VALUES (?,?,?,?,?,?,?)", (r["id"], int(r.get("duration") or 0), r.get("channel_id"),
-                                                 r.get("channel"), r.get("category"), int(r.get("priority", 50)), seq))
+            c.execute("INSERT OR IGNORE INTO videos(id, duration, channel_id, channel, category, priority, seq, "
+                      "upload_date) VALUES (?,?,?,?,?,?,?,?)",
+                      (r["id"], int(r.get("duration") or 0), r.get("channel_id"), r.get("channel"), r.get("category"),
+                       int(r.get("priority", 50)), seq, r.get("upload_date") or None))
         c.execute("COMMIT")
         print(f"seeded: {c.execute('SELECT COUNT(*) FROM videos').fetchone()[0] - n0} new videos")
     elif a.cmd == "mark":
