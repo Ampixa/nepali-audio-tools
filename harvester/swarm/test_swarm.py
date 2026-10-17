@@ -88,6 +88,24 @@ def test_backfill_parses_dated_lines_only():
     assert bd.parse(out) == {"AAAAAAAAAAA": "20250312"}
 
 
+def test_misses_on_pre_2025_uploads_do_not_count_against_a_channel():
+    path = pathlib.Path(tempfile.mkdtemp()) / "t.db"
+    c = co.connect(path)
+    # listing order is newest first, so older uploads have higher seq: 30 kept 2025 uploads, then 25 misses on 2024
+    rows = [(f"DATE{i:07d}", "ok" if i < 30 else "wrong_lang", i, "20250601" if i < 30 else "20240601")
+            for i in range(55)]
+    rows += [("DATEQUEUED1", "queued", 99, None)]
+    c.executemany("INSERT INTO videos(id, duration, channel_id, category, status, priority, seq, upload_date) "
+                  "VALUES (?,900,'UCdate','religious_hindu',?,0,?,?)", rows)
+    c.commit()
+    argv, sys.argv = sys.argv, ["reprioritize.py", str(path)]
+    try:
+        rp.main()
+    finally:
+        sys.argv = argv
+    assert c.execute("SELECT priority FROM videos WHERE id='DATEQUEUED1'").fetchone()[0] == 100
+
+
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():
     c = _db()
     vid = co.lease(c, "w1")[1]["id"]

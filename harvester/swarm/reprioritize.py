@@ -14,6 +14,8 @@ import collections
 import sqlite3
 import sys
 
+from coordinator import MIN_UPLOAD
+
 WINDOW = 20  # recent tries per channel that decide its tier
 POOR = 0.2  # 2026-10-16: weak Hindu channels at 2-5% ate a whole morning ahead of untried Buddhist/other channels
 
@@ -27,8 +29,11 @@ def main() -> int:
     c = sqlite3.connect(db, timeout=60, isolation_level=None)
     good, bad = collections.Counter(), collections.Counter()  # lifetime: only "dead" (never kept one) uses these
     recent = collections.defaultdict(list)                       # newest-in-queue-order first
+    # tries on pre-MIN_UPLOAD uploads say nothing about the channel (those never had ne-orig) and are never leased
+    # again, so they would only drag a channel whose new uploads are captioned into poor/dead
     for ch, st in c.execute("SELECT channel_id, status FROM videos WHERE channel_id IS NOT NULL "
-                            "AND status IN ('ok','wrong_lang') ORDER BY channel_id, seq DESC"):
+                            "AND status IN ('ok','wrong_lang') AND (upload_date IS NULL OR upload_date >= ?) "
+                            "ORDER BY channel_id, seq DESC", (MIN_UPLOAD,)):
         (good if st == "ok" else bad)[ch] += 1
         if len(recent[ch]) < WINDOW:
             recent[ch].append(st == "ok")

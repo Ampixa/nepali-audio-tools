@@ -18,6 +18,8 @@ import sys
 import time
 from pathlib import Path
 
+from coordinator import MIN_UPLOAD
+
 LINE = re.compile(r"^([A-Za-z0-9_-]{11}) (\d{8})$")
 BLOCK_HINTS = ("sign in to confirm", "confirm you're not a bot", "http error 429", "too many requests")
 
@@ -66,7 +68,7 @@ def main() -> int:
                 for v, d in dates.items())
         c.execute("COMMIT")
         old = c.execute("SELECT COUNT(*) FROM videos WHERE channel_id=? AND status='queued' AND upload_date < ?",
-                        (ch, "20250101")).fetchone()[0]
+                        (ch, MIN_UPLOAD)).fetchone()[0]
         print(f"[{i + 1}/{len(todo)}] {ch}: listed {len(dates)}, dated {n}, queued pre-2025 {old}", flush=True)
         done.add(ch)
         tmp = state.with_suffix(".tmp")
