@@ -57,6 +57,23 @@ def test_low_yield_channel_goes_behind_every_untried_channel():
     assert prio == {"POORQUEUED1": 810, "NEWCHRIST01": 501}, prio
 
 
+def test_channel_that_stopped_captioning_is_ranked_on_its_recent_tries():
+    path = pathlib.Path(tempfile.mkdtemp()) / "t.db"
+    c = co.connect(path)
+    # 30 kept early in queue order, then 25 misses: lifetime 55% looks proven, the last 20 say otherwise
+    rows = [(f"FADE{i:07d}", "religious_hindu", "ok" if i < 30 else "wrong_lang", i) for i in range(55)]
+    rows += [("FADEQUEUED1", "religious_hindu", "queued", 99)]
+    c.executemany("INSERT INTO videos(id, duration, channel_id, category, status, priority, seq) "
+                  "VALUES (?,900,'UCfade',?,?,0,?)", rows)
+    c.commit()
+    argv, sys.argv = sys.argv, ["reprioritize.py", str(path)]
+    try:
+        rp.main()
+    finally:
+        sys.argv = argv
+    assert c.execute("SELECT priority FROM videos WHERE id='FADEQUEUED1'").fetchone()[0] == 810
+
+
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():
     c = _db()
     vid = co.lease(c, "w1")[1]["id"]
