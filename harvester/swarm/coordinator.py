@@ -69,6 +69,9 @@ MAX_ATTEMPTS = 3
 # (2025) and 84% (2026) on two re-listed channels, and 99% of kept videos are 2025+ (2026-10-17). upload_date comes
 # from yt-dlp's approximate_date (granularity "1 year ago"); NULL = unknown, still leased.
 MIN_UPLOAD = "20250101"
+# reprioritize.py puts channels keeping < 20% at 800+ and channels that never kept one at 900+. Leasing them
+# costs ~50 requests per kept video and gets IPs bot-checked; with nothing better queued, idle is cheaper (2026-10-23).
+MAX_LEASE_PRIORITY = 800
 MIN_SECONDS = 600           # shorter clips cost a full YouTube request for minutes of audio; 0 = length unknown, still leased
 VID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 STATUSES = {"ok", "wrong_lang", "gone", "failed", "challenged"}
@@ -145,7 +148,8 @@ def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
             return 429, {"error": f"{host} already holds {held} leases"}
         row = c.execute("SELECT id, duration FROM videos WHERE status='queued' AND "
                         "(COALESCE(duration, 0) = 0 OR duration >= ?) AND (upload_date IS NULL OR upload_date >= ?) "
-                        "ORDER BY priority, seq LIMIT 1", (MIN_SECONDS, MIN_UPLOAD)).fetchone()
+                        "AND priority < ? ORDER BY priority, seq LIMIT 1",
+                        (MIN_SECONDS, MIN_UPLOAD, MAX_LEASE_PRIORITY)).fetchone()
         if row is None:
             c.execute("COMMIT")
             return 204, None

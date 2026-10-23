@@ -106,6 +106,14 @@ def test_misses_on_pre_2025_uploads_do_not_count_against_a_channel():
     assert c.execute("SELECT priority FROM videos WHERE id='DATEQUEUED1'").fetchone()[0] == 100
 
 
+def test_poor_and_dead_channels_are_not_leased():
+    c = _db()
+    c.execute("UPDATE videos SET priority=? WHERE id='HINDU000001'", (co.MAX_LEASE_PRIORITY,))
+    c.execute("UPDATE videos SET priority=910 WHERE id='BUDDHIST001'")
+    assert co.lease(c, "w1")[1]["id"] == "CHRISTIAN01"
+    assert co.lease(c, "w2")[0] == 204
+
+
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():
     c = _db()
     vid = co.lease(c, "w1")[1]["id"]
