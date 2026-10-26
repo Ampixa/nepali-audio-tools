@@ -147,8 +147,9 @@ def sha(token: str) -> str:
 
 # ------------------------------------------------------------------------------------------------ queue logic
 def lease(c: sqlite3.Connection, host: str, langs: set[str] | None = None) -> tuple[int, dict | None]:
-    """langs: codes this worker can harvest (X-Swarm-Langs); None = a worker that predates them, Nepali only."""
-    langs = {"ne"} | (langs or set())
+    """langs: exactly the codes this worker harvests (X-Swarm-Langs); None = a worker that predates the header,
+    Nepali only. A multilingual identity sends only its languages, so it never picks up Nepali work."""
+    langs = langs or {"ne"}
     now = time.time()
     c.execute("BEGIN IMMEDIATE")
     try:

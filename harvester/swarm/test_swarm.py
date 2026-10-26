@@ -122,7 +122,8 @@ def test_other_languages_only_go_to_workers_that_ask_and_stop_at_the_target():
     got = co.lease(c, "ml", {"km"})[1]
     assert got["id"] == "KHMERVIDEO1" and got["lang"] == "km"  # ahead of every Nepali category
     c.execute("UPDATE videos SET status='ok', host='ml', seconds=? WHERE id='KHMERVIDEO1'", (co.LANG_TARGET_S,))
-    assert co.lease(c, "ml", {"km"})[1]["lang"] == "ne"  # km reached its target: no more Khmer
+    assert co.lease(c, "ml", {"km"})[0] == 204  # km reached its target, and this identity never gets Nepali
+    assert co.lease(c, "both", {"km", "ne"})[1]["lang"] == "ne"
 
 
 def test_script_check_per_language():
