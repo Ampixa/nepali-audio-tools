@@ -22,6 +22,7 @@ POOR = 0.2  # 2026-10-16: weak Hindu channels at 2-5% ate a whole morning ahead 
 # "pinned" = channels asked for by name (e.g. CR7 Horaa streams for turn-taking, 2026-10-10): ahead of everything.
 CATEGORY_PRIORITY = {"pinned": 0, "religious_hindu": 10, "religious_buddhist": 20, "news": 30, "talk_vlog": 30, "kids": 30,
                      "education": 30, "other": 30, "film_entertainment": 40, "music": 40, "religious_christian": 50}
+LANG_BASE = 5  # multilingual round "lang:<code>" categories (make_queue.LANG_PRIORITY): ahead of all Nepali work
 
 
 def main() -> int:
@@ -32,14 +33,15 @@ def main() -> int:
     # tries on pre-MIN_UPLOAD uploads say nothing about the channel (those never had ne-orig) and are never leased
     # again, so they would only drag a channel whose new uploads are captioned into poor/dead
     for ch, st in c.execute("SELECT channel_id, status FROM videos WHERE channel_id IS NOT NULL "
-                            "AND status IN ('ok','wrong_lang') AND (upload_date IS NULL OR upload_date >= ?) "
+                            "AND status IN ('ok','wrong_lang') AND "
+                            "(lang IS NOT NULL OR upload_date IS NULL OR upload_date >= ?) "
                             "ORDER BY channel_id, seq DESC", (MIN_UPLOAD,)):
         (good if st == "ok" else bad)[ch] += 1
         if len(recent[ch]) < WINDOW:
             recent[ch].append(st == "ok")
     changes, tiers = [], collections.Counter()
     for vid, ch, cat, old in c.execute("SELECT id, channel_id, category, priority FROM videos WHERE status='queued'").fetchall():
-        base = CATEGORY_PRIORITY.get(cat or "other", 35)
+        base = LANG_BASE if (cat or "").startswith("lang:") else CATEGORY_PRIORITY.get(cat or "other", 35)
         g, b = good[ch], bad[ch]
         rate = (sum(recent[ch]) + 1) / (len(recent[ch]) + 3)
         if g + b == 0:

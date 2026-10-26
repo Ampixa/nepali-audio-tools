@@ -60,7 +60,8 @@ def main() -> int:
         if r.get("stage") == "raw":  # download-only row: its processed form lives elsewhere
             continue
         vid = r.get("id")
-        vtt = next((s for s in r.get("subs") or [] if str(s).endswith(".ne-orig.vtt")), None)
+        lang = r.get("lang") or "ne"  # multilingual rows carry their language; older rows are Nepali
+        vtt = next((s for s in r.get("subs") or [] if str(s).endswith(f".{lang}-orig.vtt")), None)
         if not vtt:
             skipped["no ne-orig"] += 1
             continue
@@ -75,7 +76,7 @@ def main() -> int:
             skipped["missing file"] += 1
             continue
         seen.add(vid)
-        rows.append((r, audio, cap))
+        rows.append((r, audio, cap, lang))
 
     index = (a.out_dir / f"{stem}.jsonl").open("w", encoding="utf-8")
     shard_no, tar, size, total_h = 0, None, 0, 0.0
@@ -86,7 +87,7 @@ def main() -> int:
             part = a.out_dir / f"{stem}-{shard_no:05d}.tar.part"
             os.replace(part, part.with_suffix(""))
 
-    for r, audio, cap in rows:
+    for r, audio, cap, lang in rows:
         need = audio.stat().st_size + cap.stat().st_size + 4096
         if tar is None or size + need > limit:
             close()
@@ -97,7 +98,7 @@ def main() -> int:
         vid = r["id"]
         meta = {**r, "host": a.host, "opus_sha256": sha256(audio), "vtt_sha256": sha256(cap)}
         tar.add(audio, arcname=f"{vid}.opus")
-        tar.add(cap, arcname=f"{vid}.ne-orig.vtt")
+        tar.add(cap, arcname=f"{vid}.{lang}-orig.vtt")
         blob = json.dumps(meta, ensure_ascii=False).encode()
         ti = tarfile.TarInfo(f"{vid}.json")
         ti.size = len(blob)

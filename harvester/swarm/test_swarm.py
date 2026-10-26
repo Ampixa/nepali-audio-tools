@@ -114,6 +114,32 @@ def test_poor_and_dead_channels_are_not_leased():
     assert co.lease(c, "w2")[0] == 204
 
 
+def test_other_languages_only_go_to_workers_that_ask_and_stop_at_the_target():
+    c = _db()
+    c.execute("INSERT INTO videos(id, duration, lang, priority, seq) VALUES ('KHMERVIDEO1', 900, 'km', 5, 9)")
+    c.execute("INSERT INTO videos(id, duration, lang, priority, seq) VALUES ('KHMERVIDEO2', 900, 'km', 5, 10)")
+    assert co.lease(c, "old")[1] == {"id": "HINDU000001", "duration": 600, "lang": "ne"}  # no header: Nepali only
+    got = co.lease(c, "ml", {"km"})[1]
+    assert got["id"] == "KHMERVIDEO1" and got["lang"] == "km"  # ahead of every Nepali category
+    c.execute("UPDATE videos SET status='ok', host='ml', seconds=? WHERE id='KHMERVIDEO1'", (co.LANG_TARGET_S,))
+    assert co.lease(c, "ml", {"km"})[1]["lang"] == "ne"  # km reached its target: no more Khmer
+
+
+def test_script_check_per_language():
+    km = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nសួស្ដី អ្នកទាំងអស់គ្នា\n"
+    en = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nhello everyone and welcome to the show\n"
+    assert yh.script_ratio(km, "km") > 0.9 and yh.script_ratio(en, "km") == 0.0
+    assert co.caption_script_share(km, "km") > 0.9 and co.caption_script_share(en, "km") == 0.0
+    assert yh.script_ratio(en, "ro") == 1.0 and yh.script_ratio("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nda\n", "ro") == 0.0
+    assert yh.has_ne_orig(["abcdefghijk.km-orig.vtt"], "km") and not yh.has_ne_orig(["abcdefghijk.km-orig.vtt"])
+
+
+def test_make_queue_lang_round():
+    cands = [{"id": "AAAAAAAAAAA", "channel_id": "UCkm", "channel": "k", "duration": 900}]
+    queue, _ = mq.build(cands, {}, set(), {"HI"}, 600, 14400, lang="km")
+    assert queue[0]["lang"] == "km" and queue[0]["category"] == "lang:km" and queue[0]["priority"] == mq.LANG_PRIORITY
+
+
 def test_challenged_goes_back_without_penalty_and_failed_parks_after_three():
     c = _db()
     vid = co.lease(c, "w1")[1]["id"]
@@ -214,7 +240,7 @@ def _opus(seconds: float, preskip: int = 312) -> bytes:
 VTT_NE = "WEBVTT\nKind: captions\nLanguage: ne\n\n00:00:00.000 --> 00:00:02.000\nनमस्कार सबैलाई\n"
 
 
-def _shard(ids, extra=(), seconds=600.0, vtt=VTT_NE, meta_id=None, opus=None) -> bytes:
+def _shard(ids, extra=(), seconds=600.0, vtt=VTT_NE, meta_id=None, opus=None, lang="ne") -> bytes:
     import io
     import json
     import tarfile
@@ -222,7 +248,7 @@ def _shard(ids, extra=(), seconds=600.0, vtt=VTT_NE, meta_id=None, opus=None) ->
     with tarfile.open(fileobj=buf, mode="w") as tf:
         files = []
         for i in ids:
-            files += [(f"{i}.opus", opus if opus is not None else _opus(seconds)), (f"{i}.ne-orig.vtt", vtt.encode()),
+            files += [(f"{i}.opus", opus if opus is not None else _opus(seconds)), (f"{i}.{lang}-orig.vtt", vtt.encode()),
                       (f"{i}.json", json.dumps({"id": meta_id or i}).encode())]
         files += [(name, b"x") for name in extra]
         for name, data in files:
@@ -261,6 +287,15 @@ def test_delivery_accepts_own_ok_videos_and_completes_on_index():
     # a completed batch is closed, and its videos can never be delivered again
     assert _put(c, root, "vol1-d2610130000-00002.tar", _shard(["VOLONEOK001"]))[0] == 409
     assert _put(c, root, "vol1-d2610130001-00000.tar", _shard(["VOLONEOK001"]))[0] == 409
+
+
+def test_delivery_of_another_language_needs_its_own_caption_in_its_own_script():
+    c, root = _delivery_db()
+    c.execute("INSERT INTO videos(id, status, host, seconds, lang) VALUES ('KHMEROK0001', 'ok', 'vol1', 600, 'km')")
+    km = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nសួស្ដី អ្នកទាំងអស់គ្នា\n"
+    assert _put(c, root, "vol1-d2610260000-00000.tar", _shard(["KHMEROK0001"], vtt=km))[0] == 422  # ne-orig name
+    assert _put(c, root, "vol1-d2610260000-00001.tar", _shard(["KHMEROK0001"], lang="km"))[0] == 422  # Devanagari
+    assert _put(c, root, "vol1-d2610260000-00002.tar", _shard(["KHMEROK0001"], vtt=km, lang="km"))[0] == 200
 
 
 def test_delivery_rejects_forged_or_broken_uploads_and_leaves_nothing():

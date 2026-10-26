@@ -207,10 +207,12 @@ def cleanup(root: Path, batch: Path, name: str):
         shutil.rmtree(batch)
         log(f"  batch {batch.name} confirmed but its local index is missing; local audio kept")
         return
-    ids = [json.loads(l)["id"] for l in index.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(l) for l in index.read_text(encoding="utf-8").splitlines() if l.strip()]
+    ids = [r["id"] for r in rows]
     freed = 0
-    for vid in ids:
-        for p in (root / "audio16k" / f"{vid}.opus", root / "raw" / f"{vid}.ne-orig.vtt"):
+    for r in rows:
+        vid, lang = r["id"], r.get("lang") or "ne"
+        for p in (root / "audio16k" / f"{vid}.opus", root / "raw" / f"{vid}.{lang}-orig.vtt"):
             if p.is_file():
                 freed += p.stat().st_size
                 p.unlink()

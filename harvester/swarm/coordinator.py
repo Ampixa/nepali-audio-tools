@@ -62,6 +62,8 @@ import threading
 import time
 from pathlib import Path
 
+from yt_harvest import SCRIPT  # noqa: E402  (same directory, served as the join kit)
+
 LEASE_S = 3 * 3600          # longest video (~4 h) downloads in minutes; 3 h only matters when a worker died
 MAX_HELD = 3                # one worker process holds 1; slack for a report that got lost on the way
 MAX_ATTEMPTS = 3
@@ -72,6 +74,12 @@ MIN_UPLOAD = "20250101"
 # reprioritize.py puts channels keeping < 20% at 800+ and channels that never kept one at 900+. Leasing them
 # costs ~50 requests per kept video and gets IPs bot-checked; with nothing better queued, idle is cheaper (2026-10-23).
 MAX_LEASE_PRIORITY = 800
+# Multilingual round (2026-10-26): videos.lang is a YouTube language code; NULL means Nepali. A worker gets a non-ne
+# video only if it sends X-Swarm-Langs listing that code (older workers send nothing and only ever see Nepali), and a
+# language stops being leased once its kept hours reach LANG_TARGET_S. MIN_UPLOAD is Nepali's date floor only.
+LANG_TARGET_S = 100 * 3600
+LANG = re.compile(r"^[a-z]{2,3}$")
+# Caption script ranges live in yt_harvest.SCRIPT (the worker applies the same check before delivery).
 MIN_SECONDS = 600           # shorter clips cost a full YouTube request for minutes of audio; 0 = length unknown, still leased
 VID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 STATUSES = {"ok", "wrong_lang", "gone", "failed", "challenged"}
@@ -80,7 +88,7 @@ MAX_UPLOAD = 1_500_000_000  # one shard; submit.py packs 0.25 GB shards so a slo
 MAX_INDEX = 20_000_000
 SHARD = re.compile(r"^(?P<w>[a-z0-9][a-z0-9_-]{1,30})-(?P<tag>d\d{10})-(?P<n>\d{5})\.tar$")
 INDEX = re.compile(r"^(?P<w>[a-z0-9][a-z0-9_-]{1,30})-(?P<tag>d\d{10})\.jsonl$")
-MEMBER = re.compile(r"^(?P<id>[A-Za-z0-9_-]{11})\.(?P<kind>opus|ne-orig\.vtt|json)$")
+MEMBER = re.compile(r"^(?P<id>[A-Za-z0-9_-]{11})\.(?P<kind>opus|(?P<lang>[a-z]{2,3})-orig\.vtt|json)$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{1,30}$")
 WORKER_COLUMNS = {"ip": "TEXT", "last_ip": "TEXT", "contact": "TEXT", "disabled": "INTEGER NOT NULL DEFAULT 0",
                   "self_registered": "INTEGER NOT NULL DEFAULT 0"}
@@ -118,6 +126,8 @@ def connect(db: Path) -> sqlite3.Connection:
     for col, decl in WORKER_COLUMNS.items():  # databases created before self-registration
         if col not in have:
             c.execute(f"ALTER TABLE workers ADD COLUMN {col} {decl}")
+    if "lang" not in {r[1] for r in c.execute("PRAGMA table_info(videos)")}:
+        c.execute("ALTER TABLE videos ADD COLUMN lang TEXT")  # NULL = ne; see LANG_TARGET_S
     if "upload_date" not in {r[1] for r in c.execute("PRAGMA table_info(videos)")}:
         c.execute("ALTER TABLE videos ADD COLUMN upload_date TEXT")  # YYYYMMDD, approximate; see MIN_UPLOAD
     if "files" not in {r[1] for r in c.execute("PRAGMA table_info(batches)")}:
@@ -136,7 +146,9 @@ def sha(token: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ queue logic
-def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
+def lease(c: sqlite3.Connection, host: str, langs: set[str] | None = None) -> tuple[int, dict | None]:
+    """langs: codes this worker can harvest (X-Swarm-Langs); None = a worker that predates them, Nepali only."""
+    langs = {"ne"} | (langs or set())
     now = time.time()
     c.execute("BEGIN IMMEDIATE")
     try:
@@ -146,10 +158,16 @@ def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
         if held >= MAX_HELD:
             c.execute("COMMIT")
             return 429, {"error": f"{host} already holds {held} leases"}
-        row = c.execute("SELECT id, duration FROM videos WHERE status='queued' AND "
-                        "(COALESCE(duration, 0) = 0 OR duration >= ?) AND (upload_date IS NULL OR upload_date >= ?) "
+        done = {r[0] for r in c.execute("SELECT lang FROM videos WHERE status='ok' AND lang IS NOT NULL "
+                                        "GROUP BY lang HAVING SUM(seconds) >= ?", (LANG_TARGET_S,))}
+        want = sorted(langs - done)
+        marks = ",".join("?" * len(want))
+        row = c.execute("SELECT id, duration, COALESCE(lang, 'ne') FROM videos WHERE status='queued' AND "
+                        f"COALESCE(lang, 'ne') IN ({marks}) AND "
+                        "(COALESCE(duration, 0) = 0 OR duration >= ?) AND "
+                        "(lang IS NOT NULL OR upload_date IS NULL OR upload_date >= ?) "
                         "AND priority < ? ORDER BY priority, seq LIMIT 1",
-                        (MIN_SECONDS, MIN_UPLOAD, MAX_LEASE_PRIORITY)).fetchone()
+                        (*want, MIN_SECONDS, MIN_UPLOAD, MAX_LEASE_PRIORITY)).fetchone()
         if row is None:
             c.execute("COMMIT")
             return 204, None
@@ -157,7 +175,7 @@ def lease(c: sqlite3.Connection, host: str) -> tuple[int, dict | None]:
                   (host, now + LEASE_S, now, row[0]))
         c.execute("INSERT OR IGNORE INTO lease_history(id, host, leased) VALUES (?,?,?)", (row[0], host, now))
         c.execute("COMMIT")
-        return 200, {"id": row[0], "duration": row[1]}
+        return 200, {"id": row[0], "duration": row[1], "lang": row[2]}
     except Exception:
         c.execute("ROLLBACK")
         raise
@@ -321,27 +339,45 @@ def opus_seconds(head: bytes, tail: bytes) -> float:
     return (int.from_bytes(tail[i + 6:i + 14], "little") - preskip) / 48000
 
 
-def caption_devanagari_share(vtt: str) -> float:
-    """Share of Devanagari among the letters of the caption text (cue timings, tags and the header excluded)."""
+def caption_text(vtt: str) -> str:
+    """The caption's words: cue timings, tags and the header excluded."""
     body = vtt.split("-->", 1)[1] if "-->" in vtt else ""
-    text = re.sub(r"<[^>]*>", "", "\n".join(l for l in body.splitlines() if "-->" not in l))
-    dev, lat = len(DEVANAGARI.findall(text)), len(LATIN.findall(text))
-    return dev / (dev + lat) if dev + lat else 0.0
+    return re.sub(r"<[^>]*>", "", "\n".join(l for l in body.splitlines() if "-->" not in l))
 
 
-def check_video(tf: tarfile.TarFile, members: dict, vid: str, reported: float | None, listed: float | None):
-    """Content, not just structure: a delivery must be the real, whole video with a Nepali caption."""
+def caption_devanagari_share(vtt: str) -> float:
+    """Share of Devanagari among the letters of the caption text."""
+    return caption_script_share(vtt, "ne")
+
+
+def caption_script_share(vtt: str, lang: str) -> float:
+    """Share of the language's own script among script + Latin letters; for a Latin-script language 1.0 when the
+    caption has real text at all (only YouTube's xx-orig track vouches for those)."""
+    text = caption_text(vtt)
+    lat = len(LATIN.findall(text))
+    if lang not in SCRIPT:
+        return 1.0 if lat >= 20 else 0.0
+    own = len(re.findall(f"[{SCRIPT[lang]}]", text))
+    return own / (own + lat) if own + lat else 0.0
+
+
+def check_video(tf: tarfile.TarFile, members: dict, vid: str, reported: float | None, listed: float | None,
+                lang: str = "ne"):
+    """Content, not just structure: a delivery must be the real, whole video with a caption in its language."""
     try:
         meta = json.loads(tf.extractfile(members[f"{vid}.json"]).read(2_000_000))
     except (ValueError, UnicodeDecodeError) as exc:
         raise UploadError(422, f"{vid}.json is not JSON") from exc
     if not isinstance(meta, dict) or meta.get("id") != vid:
         raise UploadError(422, f"{vid}.json describes another video")
-    vtt = tf.extractfile(members[f"{vid}.ne-orig.vtt"]).read(20_000_000).decode("utf-8", errors="replace")
-    if not vtt.lstrip("﻿").startswith("WEBVTT"):
-        raise UploadError(422, f"{vid}.ne-orig.vtt is not a WebVTT caption")
-    if caption_devanagari_share(vtt) < 0.5:
-        raise UploadError(422, f"{vid}.ne-orig.vtt is not mostly Devanagari")
+    cap = f"{vid}.{lang}-orig.vtt"
+    if cap not in members:
+        raise UploadError(422, f"{vid}: expected {cap} (the video was leased as {lang})")
+    vtt = tf.extractfile(members[cap]).read(20_000_000).decode("utf-8", errors="replace")
+    if not vtt.lstrip("\ufeff").startswith("WEBVTT"):
+        raise UploadError(422, f"{cap} is not a WebVTT caption")
+    if caption_script_share(vtt, lang) < 0.5:
+        raise UploadError(422, f"{cap} is not mostly in the {lang} script")
     m = members[f"{vid}.opus"]
     f = tf.extractfile(m)
     head = f.read(4096)
@@ -371,16 +407,17 @@ def check_shard(c: sqlite3.Connection, host: str, path: Path) -> set[str]:
                 if m.name in members:
                     raise UploadError(422, f"duplicate member {m.name!r}")
                 members[m.name] = m
-                kinds.setdefault(mm["id"], set()).add(mm["kind"])
+                kinds.setdefault(mm["id"], set()).add("vtt" if mm["lang"] else mm["kind"])
             if not kinds:
                 raise UploadError(422, "empty shard")
-            bad = [i for i, k in kinds.items() if k != {"opus", "ne-orig.vtt", "json"}]
+            bad = [i for i, k in kinds.items() if k != {"opus", "vtt", "json"}]
             if bad:
-                raise UploadError(422, f"incomplete videos (need .opus, .ne-orig.vtt, .json): {bad[:5]}")
+                raise UploadError(422, f"incomplete videos (need .opus, .<lang>-orig.vtt, .json): {bad[:5]}")
             ids = set(kinds)
             marks = ",".join("?" * len(ids))
-            known = {r[0]: (r[1], r[2]) for r in c.execute(
-                f"SELECT id, seconds, duration FROM videos WHERE status='ok' AND host=? AND id IN ({marks})",
+            known = {r[0]: (r[1], r[2], r[3]) for r in c.execute(
+                f"SELECT id, seconds, duration, COALESCE(lang, 'ne') FROM videos WHERE status='ok' AND host=? "
+                f"AND id IN ({marks})",
                 (host, *ids))}
             if set(known) != ids:
                 raise UploadError(422, f"not reported ok by {host}: {sorted(ids - set(known))[:5]}")
@@ -685,7 +722,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if host is None:
                 return self.send(401, {"error": "missing, unknown or disabled token"})
             if method == "GET" and path == "/lease":
-                code, obj = lease(c, host)
+                hdr = self.headers.get("X-Swarm-Langs") or ""
+                code, obj = lease(c, host, {x for x in hdr.replace(" ", "").split(",") if LANG.match(x)} or None)
                 return self.send(code, obj)
             if method == "POST" and path == "/report":
                 n = int(self.headers.get("Content-Length") or 0)
@@ -804,10 +842,13 @@ def main() -> int:
             if not VID.match(str(r.get("id", ""))):
                 continue
             seq += 1
+            lang = r.get("lang") if r.get("lang") not in (None, "", "ne") else None
+            if lang is not None and not LANG.match(lang):
+                continue
             c.execute("INSERT OR IGNORE INTO videos(id, duration, channel_id, channel, category, priority, seq, "
-                      "upload_date) VALUES (?,?,?,?,?,?,?,?)",
+                      "upload_date, lang) VALUES (?,?,?,?,?,?,?,?,?)",
                       (r["id"], int(r.get("duration") or 0), r.get("channel_id"), r.get("channel"), r.get("category"),
-                       int(r.get("priority", 50)), seq, r.get("upload_date") or None))
+                       int(r.get("priority", 50)), seq, r.get("upload_date") or None, lang))
         c.execute("COMMIT")
         print(f"seeded: {c.execute('SELECT COUNT(*) FROM videos').fetchone()[0] - n0} new videos")
     elif a.cmd == "mark":

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Operator side: bring volunteers' completed batches from the coordinator host into the staging tree.
 
-usage:  pull_submissions.py COORD_SSH COORD_DIR DELTA_ROOT        (cron on the operator machine, e.g. every 30 min)
+usage:  pull_submissions.py COORD_SSH COORD_DIR DELTA_ROOT [SUFFIX=ROOT ...]   (cron on the operator machine)
+  SUFFIX=ROOT  batches of workers whose name ends in SUFFIX go to ROOT instead (multilingual round: "-ml=/home/x/ml")
   COORD_SSH   ssh target of the coordinator host, e.g. ubuntu@swarm.ampixa.com
   COORD_DIR   directory holding coordinator.py and swarm.db there (batches are in COORD_DIR/submissions/incoming)
   DELTA_ROOT  staging tree: batches land as DELTA_ROOT/<tag>/data/<worker>/*.tar + DELTA_ROOT/<tag>/index/*.jsonl,
@@ -31,7 +32,8 @@ def sha256(p: Path) -> str:
 
 
 def main() -> int:
-    target, coord_dir, root = sys.argv[1], sys.argv[2].rstrip("/"), Path(sys.argv[3])
+    target, coord_dir, default_root = sys.argv[1], sys.argv[2].rstrip("/"), Path(sys.argv[3])
+    routes = [(suf, Path(r)) for suf, r in (arg.split("=", 1) for arg in sys.argv[4:])]
     incoming = f"{coord_dir}/submissions/incoming"
     ls = subprocess.run(SSH + [target, f"cd {incoming} 2>/dev/null && ls -d */*/COMPLETE.json 2>/dev/null; true"],
                         capture_output=True, text=True)
@@ -42,6 +44,7 @@ def main() -> int:
     failed = 0
     for b in batches:
         worker, tag = b.split("/")
+        root = next((r for suf, r in routes if worker.endswith(suf)), default_root)
         scratch = root / f".pull-{worker}-{tag}"
         if scratch.exists():
             shutil.rmtree(scratch)  # leftover of an earlier failed attempt for this batch
