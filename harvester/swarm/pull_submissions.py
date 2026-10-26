@@ -2,7 +2,8 @@
 """Operator side: bring volunteers' completed batches from the coordinator host into the staging tree.
 
 usage:  pull_submissions.py COORD_SSH COORD_DIR DELTA_ROOT [SUFFIX=ROOT ...]   (cron on the operator machine)
-  SUFFIX=ROOT  batches of workers whose name ends in SUFFIX go to ROOT instead (multilingual round: "-ml=/home/x/ml")
+  SUFFIX=ROOT  batches of workers whose name ends in SUFFIX go to ROOT instead (multilingual round: "-ml=/home/x/ml");
+               DELTA_ROOT "-" pulls only routed batches (a second puller next to the Nepali one)
   COORD_SSH   ssh target of the coordinator host, e.g. ubuntu@swarm.ampixa.com
   COORD_DIR   directory holding coordinator.py and swarm.db there (batches are in COORD_DIR/submissions/incoming)
   DELTA_ROOT  staging tree: batches land as DELTA_ROOT/<tag>/data/<worker>/*.tar + DELTA_ROOT/<tag>/index/*.jsonl,
@@ -45,6 +46,8 @@ def main() -> int:
     for b in batches:
         worker, tag = b.split("/")
         root = next((r for suf, r in routes if worker.endswith(suf)), default_root)
+        if str(root) == "-":
+            continue  # not ours: the other puller takes it
         scratch = root / f".pull-{worker}-{tag}"
         if scratch.exists():
             shutil.rmtree(scratch)  # leftover of an earlier failed attempt for this batch
