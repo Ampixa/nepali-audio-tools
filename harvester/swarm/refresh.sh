@@ -22,7 +22,7 @@ import tempfile
 import urllib.request
 
 # Pin the reviewed delivery fix: a changed endpoint must be reviewed before refreshing.
-EXPECTED = 'd1338afdce761059bc5d3e0375fb16b4740cf0d394aaadef8ebc08170b8c4b87'
+EXPECTED = '2ab509d2361b2671be5680cc3fc71a4c0af2156bc97c639a4f14b800e21ffe97'
 url = os.environ['SWARM_URL'].rstrip('/')
 token = os.environ['SWARM_TOKEN']
 if not token:
