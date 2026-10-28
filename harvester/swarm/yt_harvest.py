@@ -64,7 +64,10 @@ YTDLP = shutil.which("yt-dlp") or "/usr/local/bin/yt-dlp"
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FFPROBE = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
 _DENO = shutil.which("deno") or str(pathlib.Path.home() / ".deno/bin/deno")
-JS_RUNTIME = _DENO if pathlib.Path(_DENO).exists() else None
+_NODE = shutil.which("node")
+# yt-dlp needs a JS runtime for YouTube's player. deno first (what upstream recommends); node >= 20 where deno
+# has no build (32-bit ARM boards such as the Banana Pi).
+JS_RUNTIME = (("deno", _DENO) if pathlib.Path(_DENO).exists() else ("node", _NODE) if _NODE else None)
 
 # `default` only: yt-dlp's own client choice, which is what upstream tunes. Re-probed
 # anonymously 2026-09-29: mweb/web_safari are SABR-only (no audio URL), tv says "page needs
@@ -96,6 +99,24 @@ LATIN = re.compile(r"[A-Za-z]")
 VTT_NOISE = re.compile(
     r"^(?:WEBVTT|Kind:|Language:|NOTE|STYLE|REGION).*$|^[\d:.]+ *--> *[\d:.]+.*$|"
     r"^\s*$|<[^>]*>", re.M)
+
+
+# Own-script ranges for caption checks (multilingual round, 2026-10-26). A language missing here is Latin-script:
+# a script check cannot tell Filipino from English, so for those only YouTube's `xx-orig` track vouches for the
+# language and the check is just "has real text".
+SCRIPT = {"ne": "\u0900-\u097F", "my": "\u1000-\u109F", "km": "\u1780-\u17FF", "lo": "\u0E80-\u0EFF",
+          "am": "\u1200-\u137F", "el": "\u0370-\u03FF\u1F00-\u1FFF", "hy": "\u0530-\u058F",
+          "bg": "\u0400-\u04FF", "mk": "\u0400-\u04FF", "mn": "\u0400-\u04FF"}
+
+
+def script_ratio(vtt_text: str, lang: str = "ne") -> float:
+    """Share of the caption's letters in `lang`'s own script (see SCRIPT); Latin-script: 1.0 if >= 20 letters."""
+    body = VTT_NOISE.sub("", vtt_text)
+    lat = len(LATIN.findall(body))
+    if lang not in SCRIPT:
+        return 1.0 if lat >= 20 else 0.0
+    own = len(re.findall(f"[{SCRIPT[lang]}]", body))
+    return own / (own + lat) if own + lat else 0.0
 
 
 def devanagari_ratio(vtt_text: str) -> float:
@@ -142,8 +163,8 @@ class NoNeOrig(WrongLanguage):
 NE_ORIG_SUFFIX = ".ne-orig.vtt"
 
 
-def has_ne_orig(names) -> bool:
-    return any(str(n).endswith(NE_ORIG_SUFFIX) for n in names)
+def has_ne_orig(names, lang: str = "ne") -> bool:
+    return any(str(n).endswith(f".{lang}-orig.vtt") for n in names)
 
 
 def drop_video_files(vid: str, *dirs: pathlib.Path) -> None:
@@ -335,7 +356,7 @@ def run(cmd: list[str], timeout: int) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
-def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
+def fetch(vid: str, client: str, a, root: pathlib.Path, lang: str = "ne") -> dict:
     """One attempt with one client. Raises on challenge so the caller can rotate."""
     raw, out = root / "raw", root / "audio16k"
     # --ignore-config: a user config (~/.config/yt-dlp/config on MBP-2 held `--cookies`) would
@@ -343,7 +364,7 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
     cmd = [YTDLP, "--ignore-config", "--no-warnings", "--no-progress", "--no-playlist",
            # audio-only preferred; the fallback keeps a client that exposes no separate
            # audio stream usable, and ffmpeg discards any video track at transcode.
-           "-f", "bestaudio/bestaudio*/best",
+           "-f", a.audio_format,
            "-o", str(raw / "%(id)s.%(ext)s"),
            "--retries", "1", "--socket-timeout", "30",
            "--sleep-requests", str(a.sleep_requests),
@@ -355,10 +376,10 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
         # audio. The second clause keeps items whose language field is absent: several
         # genuinely Nepali channels publish with no language set, and dropping those would
         # cost more than the unknown-language items are worth.
-        cmd += ["--match-filters", "language ~= (?i)^ne(-|$)",
+        cmd += ["--match-filters", f"language ~= (?i)^{lang}(-|$)",
                 "--match-filters", "!language"]
     if JS_RUNTIME:
-        cmd += ["--js-runtimes", f"deno:{JS_RUNTIME}"]
+        cmd += ["--js-runtimes", f"{JS_RUNTIME[0]}:{JS_RUNTIME[1]}"]
     if client != "default":
         cmd += ["--extractor-args", f"youtube:player_client={client}"]
     if a.sub_langs:
@@ -370,8 +391,10 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
         # English video YouTube also publishes a `ne` track, and that track is machine
         # translation of the original-language ASR -- text that never existed in Nepali.
         # Feeding it to a Nepali ASR model is worse than having no label at all.
+        # Other languages ask for their original-language ASR track only: a plain `xx` track can be machine
+        # translation, and only Nepali has the history that made `ne` worth keeping.
         cmd += ["--write-subs", "--write-auto-subs",
-                "--sub-langs", a.sub_langs, "--sub-format", "vtt",
+                "--sub-langs", a.sub_langs if lang == "ne" else f"{lang}-orig", "--sub-format", "vtt",
                 "--sleep-subtitles", str(a.sleep_subtitles)]
     cmd.append(f"https://www.youtube.com/watch?v={vid}")
 
@@ -401,12 +424,12 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
     src = next((q for q in raw.glob(f"{vid}.*") if q.suffix != ".vtt"), None)
     if src is None:
         raise HarvestError("no audio file written")
-    if a.require_ne_orig and not has_ne_orig(q.name for q in raw.glob(f"{vid}*.vtt")):
+    if a.require_ne_orig and not has_ne_orig((q.name for q in raw.glob(f"{vid}*.vtt")), lang):
         drop_video_files(vid, raw)
         raise NoNeOrig(vid)
 
     fields = (meta or "").split("|")
-    common = {"id": vid, "client": client,
+    common = {"id": vid, "client": client, "lang": lang,
               "language": fields[1] if len(fields) > 1 else None,
               "upload_date": fields[2] if len(fields) > 2 else None,
               "channel_id": fields[3] if len(fields) > 3 else None,
@@ -422,8 +445,8 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
                 "subs": sorted(q.name for q in raw.glob(f"{vid}*.vtt")), "src_bytes": src.stat().st_size}
 
     dst, seconds, subs, src_bytes = finish(vid, src, raw, out, a.bitrate, a.min_devanagari, a.keep_raw,
-                                           a.item_timeout)
-    if a.require_ne_orig and not has_ne_orig(subs):
+                                           a.item_timeout, lang)
+    if a.require_ne_orig and not has_ne_orig(subs, lang):
         # the ne-orig track existed but finish() dropped it: its text is not Devanagari, so not Nepali
         drop_video_files(vid, raw, out)
         raise NoNeOrig(vid)
@@ -434,7 +457,8 @@ def fetch(vid: str, client: str, a, root: pathlib.Path) -> dict:
 
 
 def finish(vid: str, src: pathlib.Path, raw: pathlib.Path, out: pathlib.Path, bitrate: str,
-           min_devanagari: float, keep_raw: bool, timeout: int) -> tuple[pathlib.Path, float, list[str], int]:
+           min_devanagari: float, keep_raw: bool, timeout: int,
+           lang: str = "ne") -> tuple[pathlib.Path, float, list[str], int]:
     """Transcode one downloaded source to 16 kHz mono Opus, measure it, and keep only captions that are really
     Devanagari. Shared by fetch() and by process_inbox.py on the machine that processes a Pi's downloads."""
     dst = out / f"{vid}.opus"
@@ -452,7 +476,7 @@ def finish(vid: str, src: pathlib.Path, raw: pathlib.Path, out: pathlib.Path, bi
     subs = []
     for q in sorted(raw.glob(f"{vid}*.vtt")):
         try:
-            ratio = devanagari_ratio(q.read_text(encoding="utf-8", errors="replace"))
+            ratio = script_ratio(q.read_text(encoding="utf-8", errors="replace"), lang)
         except OSError as exc:
             raise HarvestError(f"unreadable subtitle {q.name}: {exc}") from exc
         if ratio < min_devanagari:
@@ -475,15 +499,16 @@ class Coordinator:
     few tries and the lease simply expires on the coordinator, which hands the video out again.
     """
 
-    def __init__(self, url: str, token: str) -> None:
+    def __init__(self, url: str, token: str, langs: str = "ne") -> None:
         self.url = url.rstrip("/")
         self.token = token
+        self.langs = langs
 
     def _call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict | None]:
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method, headers={
             "Authorization": f"Bearer {self.token}", "Content-Type": "application/json",
-            "User-Agent": "ampixa-swarm-worker/1"})
+            "User-Agent": "ampixa-swarm-worker/1", "X-Swarm-Langs": self.langs})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 raw = r.read()
@@ -522,7 +547,7 @@ class Coordinator:
                 if code == 200:
                     return
                 print(f"  report {vid} {status}: coordinator said {code} {obj}", flush=True)
-                if code in (400, 401, 404):
+                if code in (400, 401, 403, 404):
                     return  # will not succeed on retry
             except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
                 print(f"  report {vid} {status} failed ({exc}); try {attempt + 1}/3", flush=True)
@@ -660,6 +685,9 @@ def main(argv=None) -> int:
                          "fetched. On by default: 60%% of the first 491 h harvested from "
                          "the captioned plan was English, Hindi or a long multilingual "
                          "tail. Also what makes the bare `ne` sub-lang safe to request.")
+    ap.add_argument("--langs", default="ne",
+                    help="comma list of YouTube language codes this worker harvests (sent as X-Swarm-Langs); the "
+                         "coordinator hands out a non-ne video only to workers that list its language")
     ap.add_argument("--sub-langs", default="ne-orig,ne",
                     help="EXACT comma-separated codes; a glob like 'ne.*' matches 'new' "
                          "(Newari) and earns a 429. 'ne-orig' is the original-language "
@@ -677,6 +705,9 @@ def main(argv=None) -> int:
     ap.add_argument("--download-only", action="store_true",
                     help="stop after yt-dlp: keep the raw download + captions for another machine to process "
                          "(process_inbox.py). No ffmpeg, ffprobe or caption check on this host.")
+    ap.add_argument("--audio-format", default="bestaudio/bestaudio*/best",
+                    help="yt-dlp -f selector; on a slow line e.g. '250/249/bestaudio' (Opus ~70/50 kbps): the "
+                         "audio is re-encoded to 24 kbps Opus anyway")
     ap.add_argument("--min-free-gb", type=float, default=0.0,
                     help="pause (not abort) while the run folder's disk has less than this free")
     a = ap.parse_args(argv)
@@ -697,7 +728,7 @@ def main(argv=None) -> int:
     manifest = (root / f"manifest_{shard_tag}.jsonl").open("a", encoding="utf-8")
     pool = ClientPool(CLIENTS, retire_after=a.retire_client_after)
     pacer = Pacer(a.base_delay, a.max_delay)
-    coord = Coordinator(a.coordinator, a.token) if a.coordinator else None
+    coord = Coordinator(a.coordinator, a.token, a.langs) if a.coordinator else None
     plan = load_plan(a.plan, a.shard) if a.plan else []
     todo = [v for v in plan if not state.seen(v)]
 
@@ -710,7 +741,7 @@ def main(argv=None) -> int:
         print(f"shard {a.shard}: {len(plan):,} of plan | {len(todo):,} outstanding")
     print(f"have {state.total_hours():,.1f} h | today {state.day_hours():.1f}/{a.daily_cap_hours} h "
           f"| target {a.target_hours:,.0f} h")
-    print(f"clients {CLIENTS} | js {'deno' if JS_RUNTIME else 'NONE'} | "
+    print(f"clients {CLIENTS} | js {JS_RUNTIME[0] if JS_RUNTIME else 'NONE'} | "
           f"{a.workers} worker(s), anonymous\n", flush=True)
 
     stop = threading.Event()
@@ -730,20 +761,26 @@ def main(argv=None) -> int:
         """
         if coord:
             got = coord.lease(lambda: not stop.is_set())
-            return got["id"] if got else None
+            return (got["id"], got.get("lang") or "ne") if got else None
         with lock:
             if stop.is_set():
                 return None
             if cursor[0] < len(todo):
                 v = todo[cursor[0]]
                 cursor[0] += 1
-                return v
+                return v, "ne"
             if deferred:
-                return deferred.pop(0)
+                return deferred.pop(0), "ne"
             return None
+
+    code_mtime = pathlib.Path(__file__).stat().st_mtime
 
     def worker(wid: int) -> None:
         while not stop.is_set():
+            if pathlib.Path(__file__).stat().st_mtime != code_mtime:  # submit.py installed a newer version
+                print("\ncode updated: stopping after this video; keepalive restarts on the new version",
+                      flush=True)
+                stop.set(); return
             if state.total_hours() >= a.target_hours:
                 print(f"\ntarget reached: {state.total_hours():,.1f} h", flush=True)
                 stop.set(); return
@@ -757,9 +794,10 @@ def main(argv=None) -> int:
                 print(f"  [w{wid}] only {free_gb:.1f} GB free (< {a.min_free_gb}); waiting for offload", flush=True)
                 time.sleep(300)
                 continue
-            vid = take()
-            if vid is None:
+            got = take()
+            if got is None:
                 return
+            vid, lang = got
             if coord and state.seen(vid):
                 # This host already settled it (history the coordinator was not told about): answer, don't refetch.
                 known = ("ok" if vid in state.d["done"] else "gone" if vid in state.d["gone"] else "wrong_lang")
@@ -772,7 +810,7 @@ def main(argv=None) -> int:
             skipped = False
             for client in pool.order():
                 try:
-                    row = fetch(vid, client, a, root)
+                    row = fetch(vid, client, a, root, lang)
                     pool.report(client, False, 0)
                     break
                 except Abort:                       # challenged: rest this client, rotate

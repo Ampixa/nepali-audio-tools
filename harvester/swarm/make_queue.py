@@ -24,6 +24,7 @@ from pathlib import Path
 PRIORITY = {"religious_hindu": 10, "religious_buddhist": 20, "news": 30, "talk_vlog": 30, "kids": 30,
             "education": 30, "other": 30, "film_entertainment": 40, "music": 40, "religious_christian": 50}
 DEFAULT_PRIORITY = 35
+LANG_PRIORITY = 5  # multilingual round (2026-10-26): ahead of every Nepali category, behind pinned channels
 
 
 def read_candidates(path: Path):
@@ -32,15 +33,18 @@ def read_candidates(path: Path):
             if line.strip():
                 r = json.loads(line)
                 yield {"id": r.get("video_id") or r.get("id"), "channel_id": r.get("channel_id"),
-                       "channel": r.get("channel"), "duration": r.get("duration_sec") or r.get("duration")}
+                       "channel": r.get("channel"), "duration": r.get("duration_sec") or r.get("duration"),
+                       "upload_date": r.get("upload_date")}
     else:
         for r in csv.DictReader(path.open(encoding="utf-8")):
             yield {"id": r.get("video_id"), "channel_id": r.get("channel_id"), "channel": r.get("channel"),
-                   "duration": r.get("duration_sec")}
+                   "duration": r.get("duration_sec"), "upload_date": r.get("upload_date")}
 
 
-def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float, max_dur: float):
-    """Return (queue rows sorted by priority, counts of why things were left out)."""
+def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float, max_dur: float,
+          lang: str | None = None):
+    """Return (queue rows sorted by priority, counts of why things were left out). With `lang` (multilingual round)
+    every row is that language, category lang:<code>, ahead of all Nepali work; channel labels do not apply."""
     why = collections.Counter()
     by_channel = collections.defaultdict(list)
     seen = set()
@@ -53,7 +57,7 @@ def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float
         if vid in exclude:
             why["excluded (HF / already handled)"] += 1
             continue
-        lab = labels.get(r["channel_id"] or "")
+        lab = None if lang else labels.get(r["channel_id"] or "")
         if lab and lab["title_lang"] in drop_lang:
             why[f"channel titles {lab['title_lang']}"] += 1
             continue
@@ -64,10 +68,11 @@ def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float
         if dur and not (min_dur <= dur <= max_dur):
             why["duration out of range"] += 1
             continue
-        cat = lab["category"] if lab else "other"
+        cat = f"lang:{lang}" if lang else lab["category"] if lab else "other"
         by_channel[r["channel_id"]].append({"id": vid, "duration": int(dur), "channel_id": r["channel_id"],
-                                             "channel": r["channel"], "category": cat,
-                                             "priority": PRIORITY.get(cat, DEFAULT_PRIORITY)})
+                                             "channel": r["channel"], "category": cat, "upload_date": r.get("upload_date"),
+                                             "priority": LANG_PRIORITY if lang else PRIORITY.get(cat, DEFAULT_PRIORITY),
+                                             **({"lang": lang} if lang else {})})
     channels = sorted(by_channel.values(), key=lambda rows: (rows[0]["priority"], -sum(x["duration"] for x in rows)))
     return [row for rows in channels for row in rows], why
 
@@ -75,20 +80,23 @@ def build(candidates, labels: dict, exclude: set, drop_lang: set, min_dur: float
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--labels", type=Path, required=True)
+    ap.add_argument("--labels", type=Path, help="label_channels.py CSV (required unless --lang)")
+    ap.add_argument("--lang", help="multilingual round: queue every candidate as this YouTube language code")
     ap.add_argument("--candidates", type=Path, nargs="+", required=True)
     ap.add_argument("--exclude", type=Path, action="append", default=[])
     ap.add_argument("--drop-lang", action="append", default=None)
     ap.add_argument("--min-duration", type=float, default=60)
     ap.add_argument("--max-duration", type=float, default=4 * 3600)
     a = ap.parse_args()
-    labels = {r["channel_id"]: r for r in csv.DictReader(a.labels.open(encoding="utf-8"))}
+    if not a.labels and not a.lang:
+        ap.error("--labels is required unless --lang is given")
+    labels = {r["channel_id"]: r for r in csv.DictReader(a.labels.open(encoding="utf-8"))} if a.labels else {}
     exclude = set()
     for f in a.exclude:
         exclude |= {line.strip() for line in f.open(encoding="utf-8") if line.strip()}
     drop = set(a.drop_lang) if a.drop_lang is not None else {"HI"}
     cands = (r for f in a.candidates for r in read_candidates(f))
-    queue, why = build(cands, labels, exclude, drop, a.min_duration, a.max_duration)
+    queue, why = build(cands, labels, exclude, drop, a.min_duration, a.max_duration, a.lang)
     with a.out.open("w", encoding="utf-8") as fh:
         for row in queue:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")

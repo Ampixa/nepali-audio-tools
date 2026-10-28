@@ -14,6 +14,7 @@ Outputs (appends, resumable): OUT_DIR/candidates.jsonl, OUT_DIR/discover_state.j
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import random
 import re
@@ -58,6 +59,15 @@ RELIGIOUS_QUERIES = [
 BLOCK_HINTS = ("sign in to confirm", "not a bot", "http error 429", "too many requests", "unusual traffic")
 
 
+def upload_date(e: dict) -> str | None:
+    """YYYYMMDD from a flat entry. With approximate_date, flat entries carry only `timestamp` ("2 years ago");
+    upload_date is filled in by yt-dlp's later processing, which extract_flat skips."""
+    if e.get("upload_date"):
+        return e["upload_date"]
+    ts = e.get("timestamp")
+    return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y%m%d") if ts else None
+
+
 class Discover:
     def __init__(self, out: Path, exclude: set[str]):
         self.out = out
@@ -91,7 +101,9 @@ class Discover:
         time.sleep(random.uniform(4, 9))
         self.requests += 1
         opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "skip_download": True,
-                "socket_timeout": 30, "playlistend": self.playlistend}
+                "socket_timeout": 30, "playlistend": self.playlistend,
+                # "2 years ago" -> upload_date: the coordinator skips pre-2025 uploads (no ne-orig captions)
+                "extractor_args": {"youtubetab": {"approximate_date": [""]}}}
         try:
             with yt_dlp.YoutubeDL(opts) as y:
                 info = y.extract_info(url, download=False)
@@ -116,7 +128,7 @@ class Discover:
                 title = e.get("title") or ""
                 row = {"video_id": vid, "url": f"https://www.youtube.com/watch?v={vid}", "title": title,
                        "channel": e.get("channel") or e.get("uploader") or "", "channel_id": e.get("channel_id") or "",
-                       "duration_sec": dur, "lane": lane, "found_by": source,
+                       "duration_sec": dur, "upload_date": upload_date(e), "lane": lane, "found_by": source,
                        "child_speech_candidate": bool(child or CHILD_TITLE_RE.search(title)),
                        "child_title_match": bool(CHILD_TITLE_RE.search(title)), **(extra or {})}
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -169,6 +181,8 @@ def main() -> int:
                     help="results per religious/devotional query (0 = lane off); channels hit >= "
                          "--religious-channel-min-hits times get their uploads listed (lane religious_ch)")
     ap.add_argument("--religious-channel-min-hits", type=int, default=2)
+    ap.add_argument("--religious-queries", type=Path,
+                    help="file with one search query per line, replacing the built-in RELIGIOUS_QUERIES")
     ap.add_argument("--per-channel", type=int, default=300, help="max uploads listed per channel")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -184,7 +198,9 @@ def main() -> int:
             d.log(f"child lane: {len(child_ch)} channels with >= {args.child_channel_min_hits} hits -> expanding")
             d.channel_lane(child_ch, "child_ch", True)
         if args.religious_searches > 0:
-            hits = d.search_lane(RELIGIOUS_QUERIES, "religious", args.religious_searches, False)
+            queries = ([q.strip() for q in args.religious_queries.open(encoding="utf-8") if q.strip()]
+                       if args.religious_queries else RELIGIOUS_QUERIES)
+            hits = d.search_lane(queries, "religious", args.religious_searches, False)
             d.playlistend = args.per_channel
             rel_ch = sorted((h for h in hits.values() if h["n"] >= args.religious_channel_min_hits), key=lambda h: -h["n"])
             d.log(f"religious lane: {len(rel_ch)} channels with >= {args.religious_channel_min_hits} hits -> expanding")

@@ -1,0 +1,17 @@
+[Unit]
+Description=ampixa YouTube swarm coordinator (leases videos to download workers)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/swarm
+ExecStart=/usr/bin/python3 /home/ubuntu/swarm/coordinator.py --db /home/ubuntu/swarm/swarm.db serve --bind 127.0.0.1 --port 8795
+Restart=always
+RestartSec=5
+# Shares a 1.9 GB box with AFFiNE + mail: never let it starve them.
+MemoryMax=200M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
